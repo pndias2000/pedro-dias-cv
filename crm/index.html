@@ -118,6 +118,14 @@ dialog::backdrop{background:#0d1d36cc}
 .rule{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 12px 10px 18px;border-radius:14px;display:none;gap:12px;align-items:center;font-weight:600;z-index:50;box-shadow:0 8px 30px #0006;max-width:calc(100vw - 24px)}
 #toast button{background:var(--gold);color:var(--navy);border:0;border-radius:10px;padding:8px 12px;font-weight:700}
+.today{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.tday{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer}
+.tday:hover{border-color:var(--gold)}
+.tday .nm{font-family:Georgia,serif;font-size:19px}
+.tday .row2{display:flex;justify-content:space-between;font-size:14px;margin-top:6px}
+.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:var(--green);border-radius:5px}
+.mesel{background:transparent;color:#fff;border-color:#ffffff40;min-height:44px}.mesel option{color:#13294b}
+.big{font-family:Georgia,serif;font-size:clamp(30px,4vw,44px);line-height:1}
 .prog{height:8px;background:var(--card2);border-radius:4px;overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:var(--gold);width:0}
 @media(max-width:960px){.hero,.grid2{grid-template-columns:minmax(0,1fr)}.pstats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pstats{grid-template-columns:repeat(2,minmax(0,1fr))}.form{grid-template-columns:minmax(0,1fr)}.bars .row{grid-template-columns:110px minmax(0,1fr) 52px}.rule{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -129,12 +137,13 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <body>
 <header><div class="wrap bar">
   <div class="brand"><small>Lisbon Whisper</small><b>CRM de vendas</b></div>
-  <nav><a href="#painel" data-v="painel">Painel</a><a href="#comerciais" data-v="comerciais">Comerciais</a><a href="#pipeline" data-v="pipeline">Pipeline</a><a href="#empresas" data-v="empresas">Empresas</a></nav>
-  <div class="acts"><button class="btn" id="bImp">Importar</button><button class="btn p" id="bNew">+ Nova empresa</button></div>
+  <nav><a href="#painel" data-v="painel">Painel</a><a href="#comerciais" data-v="comerciais">Comerciais</a><a href="#pipeline" data-v="pipeline">Pipeline</a><a href="#empresas" data-v="empresas">Empresas</a><a href="#backlog" data-v="backlog">Backlog</a></nav>
+  <div class="acts"><select id="meSel" class="mesel" aria-label="Quem está a usar"><option value="">Quem és?</option></select><button class="btn" id="bImp">Importar</button><button class="btn p" id="bNew">+ Nova empresa</button></div>
 </div></header>
 
 <main class="wrap">
   <div class="note" id="status">A carregar as empresas…</div>
+  <div class="note" id="who" hidden><span>Escolha quem é, no topo da página («Quem és?»), para o histórico ficar com o seu nome.</span></div>
   <div class="note" id="demo" hidden><span>Está a ver 8 empresas de exemplo. Quando importar as suas, apague-as.</span><button class="btn s d" id="bDemo">Apagar exemplos</button></div>
 
   <section class="view" id="v-painel">
@@ -142,13 +151,14 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <div><h1 id="headline">Pipeline de vendas</h1><p id="lede"></p></div>
       <div class="kpis" id="kpis"></div>
     </div>
+    <div class="card" style="margin-bottom:20px"><div class="filters" style="justify-content:space-between"><h2 style="margin:0">Equipa hoje</h2><span class="sub" id="todaySub"></span></div><div class="today" id="today"></div></div>
     <div class="grid2">
       <div class="card"><h2>Por comercial</h2><div class="scroll"><table><thead><tr><th>Comercial</th><th class="n">Empresas</th><th class="n">Contactadas</th><th class="n">Reunião pend.</th><th class="n">Apresent.</th><th class="n">Em atraso</th></tr></thead><tbody id="team"></tbody></table></div><p class="sub">Clique num nome para ver a lista dessa pessoa.</p></div>
       <div class="card"><h2>Precisam de seguimento</h2><ul class="list" id="att"></ul></div>
     </div>
     <div class="grid2">
       <div class="card bars"><h2>Funil por estado</h2><div id="funnel"></div></div>
-      <div class="card"><h2>Atividade recente</h2><ul class="list" id="feed"></ul></div>
+      <div class="card"><div class="filters" style="justify-content:space-between"><h2 style="margin:0">O que a equipa está a fazer</h2><select id="feedC"><option value="">Todos</option></select></div><ul class="list" id="feed"></ul></div>
     </div>
   </section>
 
@@ -178,12 +188,23 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <select id="fSet"><option value="">Todos os setores</option></select>
       <select id="fCid"><option value="">Todas as localidades</option></select>
       <select id="fS"><option value="">Qualquer seguimento</option><option value="late">Em atraso</option><option value="stale">Sem contacto há 14+ dias</option><option value="pres">Apresentação enviada</option><option value="nopres">Sem apresentação</option></select>
-      <button class="btn" id="bRules">Regras de distribuição</button>
+      <button class="btn" id="bRules">Distribuição diária</button>
       <button class="btn" id="bCopy">Copiar CSV</button>
     </div>
     <div class="bulk" id="bulk"><b id="selN"></b><span>Atribuir a</span><select id="selTo"></select><button class="btn s p" id="selGo">Atribuir</button><button class="btn s" id="selClr" style="background:transparent;color:#fff">Limpar seleção</button></div>
     <table class="stack"><thead><tr><th><input type="checkbox" id="selAll" aria-label="Selecionar página"></th><th data-k="empresa">Empresa</th><th data-k="com">Comercial</th><th data-k="estado">Estado</th><th data-k="ultimo">Último contacto</th><th data-k="proxData">Próximo passo</th><th data-k="apres">Apresent.</th></tr></thead><tbody id="rows"></tbody></table>
     <div class="pager"><span class="sub" id="count"></span><div class="acts"><button class="btn s" id="prev">Anterior</button><button class="btn s" id="next">Seguinte</button></div></div>
+  </section>
+  <section class="view" id="v-backlog">
+    <div class="hero">
+      <div><h1 id="blHead">Backlog</h1><p id="blLede"></p><div class="acts" style="margin-top:16px"><button class="btn n" id="bDist">Configurar distribuição diária</button><button class="btn" id="bNow">Distribuir um lote agora</button></div></div>
+      <div class="kpis" id="blK"></div>
+    </div>
+    <div class="card">
+      <div class="filters"><h2 style="margin:0;flex:1 1 auto">Fila de espera, pela ordem em que vão sair</h2><input id="blQ" type="search" placeholder="Pesquisar no backlog" style="flex:0 1 260px"></div>
+      <table class="stack prio"><thead><tr><th>#</th><th>Empresa</th><th>Setor</th><th>Localidade</th><th>Próximo lote vai para</th></tr></thead><tbody id="blRows"></tbody></table>
+      <div class="pager"><span class="sub" id="blCount"></span><div class="acts"><button class="btn s" id="blPrev">Anterior</button><button class="btn s" id="blNext">Seguinte</button></div></div>
+    </div>
   </section>
 </main>
 
@@ -219,34 +240,41 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <dialog id="imp"><div>
   <div class="dh"><h2 style="margin:0">Importar empresas</h2><button type="button" class="x" id="iX" aria-label="Fechar">×</button></div>
   <div class="db">
-    <p style="margin-top:0">No HubSpot: <b>Empresas → Exportar → CSV</b>. Depois escolha o ficheiro aqui (ou cole o conteúdo). Funciona com dezenas de milhares de linhas.</p>
+    <p style="margin-top:0">No HubSpot: <b>Empresas → Exportar → CSV</b>. Depois escolha o ficheiro aqui (ou cole o conteúdo). Também pode importar as suas listas em Excel: guarde como CSV, ou copie as células e cole aqui. Funciona com dezenas de milhares de linhas.</p>
     <p class="sub">Colunas reconhecidas: Record ID, Company name / Empresa, Company owner / Comercial, Industry / Setor, City / Localidade, Phone, Email, Lead status / Estado, Last contacted / Último contacto. O "Company owner" do HubSpot é ligado automaticamente a Pedro, Francisco, André, Bruno ou Patrick.</p>
     <input type="file" id="file" accept=".csv,.txt,text/csv" style="width:100%;margin-bottom:10px">
     <textarea id="csv" style="min-height:140px" placeholder="Ou cole aqui o CSV"></textarea>
-    <p class="sub">Importar substitui a lista base anterior. Os estados, notas e históricos que a equipa já registou ficam guardados.</p>
+    <div class="acts" style="margin:6px 0"><label class="pill" style="padding:8px 12px"><input type="radio" name="mode" value="add" checked> Juntar às empresas que já lá estão</label><label class="pill" style="padding:8px 12px"><input type="radio" name="mode" value="replace"> Substituir a lista toda</label></div>
+    <p class="sub">Empresas repetidas não entram duas vezes. Empresas sem comercial vão para o Backlog. Estados, notas e históricos já registados ficam sempre guardados.</p>
     <p id="impMsg"></p><div class="prog" id="impProg" hidden><i></i></div>
   </div>
   <div class="df"><span></span><div class="acts"><button type="button" class="btn" id="iC">Cancelar</button><button type="button" class="btn p" id="iGo">Importar</button></div></div>
 </div></dialog>
 
 <dialog id="rul"><div>
-  <div class="dh"><h2 style="margin:0">Regras de distribuição</h2><button type="button" class="x" id="rX" aria-label="Fechar">×</button></div>
+  <div class="dh"><h2 style="margin:0">Distribuição diária automática</h2><button type="button" class="x" id="rX" aria-label="Fechar">×</button></div>
   <div class="db">
-    <p style="margin-top:0">Para empresas sem comercial definido (nem no HubSpot, nem atribuído aqui). Por exemplo: setor "Hotelaria" → Bruno Moreira; localidade "Porto" → André Salgueiro.</p>
-    <div id="rules"></div>
-    <button class="btn s" id="rAdd">+ Regra</button>
-    <h3 style="font-size:18px;margin-top:20px">O resto, distribuir em partes iguais por:</h3>
+    <p style="margin-top:0">Todos os dias úteis, a primeira pessoa da equipa que abrir o CRM faz sair um lote novo do backlog para cada comercial. Não é preciso fazer mais nada.</p>
+    <label class="pill" style="padding:10px 14px;font-size:15px"><input type="checkbox" id="dOn"> Distribuição automática ligada</label>
+    <div class="form" style="margin-top:14px">
+      <label>Empresas novas por comercial, por dia<input type="number" id="dN" min="1" max="200" value="20"></label>
+      <label>Dias<select id="dDays"><option value="uteis">Só dias úteis (seg a sex)</option><option value="todos">Todos os dias</option></select></label>
+    </div>
+    <h3 style="font-size:18px;margin-top:18px">Quem recebe</h3>
     <div id="rAuto" class="acts" style="margin-top:8px"></div>
-    <p class="sub">Sem ninguém marcado, ficam em "Por atribuir".</p>
+    <h3 style="font-size:18px;margin-top:20px">Preferências (opcional)</h3>
+    <p class="sub">Cada comercial recebe primeiro as empresas que encaixam nas suas preferências. Ex.: setor "Hotelaria" → Bruno Moreira; localidade "Porto" → André Salgueiro.</p>
+    <div id="rules"></div>
+    <button class="btn s" id="rAdd">+ Preferência</button>
   </div>
-  <div class="df"><span></span><div class="acts"><button type="button" class="btn" id="rC">Cancelar</button><button type="button" class="btn p" id="rGo">Guardar regras</button></div></div>
+  <div class="df"><span></span><div class="acts"><button type="button" class="btn" id="rC">Cancelar</button><button type="button" class="btn p" id="rGo">Guardar</button></div></div>
 </div></dialog>
 
 <div id="toast"><span id="tMsg"></span><button id="tUndo">Desfazer</button></div>
 
 <script>
 {
-const COM=[{n:'Pedro Dias',r:'Founder'},{n:'Francisco Goulão',r:'Comercial'},{n:'André Salgueiro',r:'Comercial'},{n:'Bruno Moreira',r:'Comercial'},{n:'Patrick Dentinho',r:'Comercial'}];
+const COM=[{n:'Pedro Dias',r:'Founder'},{n:'Francisco Leão',r:'Comercial'},{n:'André Salgueiro',r:'Comercial'},{n:'Bruno Moreira',r:'Comercial'},{n:'Patrick Dentinho',r:'Comercial'}];
 const NONE='Por atribuir';
 const ST=[
  {k:'novo',n:'Por contactar',c:'#9aa6bb'},
@@ -278,22 +306,35 @@ function matchCom(s){const t=norm(s);if(!t)return '';for(const c of COM){const p
 const isLate=l=>OPEN(l.estado)&&l.proxData&&days(l.proxData)>0;
 const isStale=l=>OPEN(l.estado)&&l.estado!=='novo'&&(days(l.ultimo)??99)>=14;
 
-let db=null,baseChunks={},fileBase=[],leadDocs={},cfg={rules:[],auto:[]},all=[],byId={};
-let sortK='empresa',sortD=1,page=0,pPage=0,pCom=COM[0].n,sel=new Set(),cur=null,undoFn=null,tTimer=null;
+let leadsReady=false,baseReady=false,db=null,baseChunks={},fileBase=[],leadDocs={},cfg={rules:[],para:[],daily:20,days:'uteis',on:false,last:''},all=[],byId={};
+let blPage=0,releasing=false,sortK='empresa',sortD=1,page=0,pPage=0,pCom=COM[0].n,sel=new Set(),cur=null,undoFn=null,tTimer=null;
 const PER=100;
 
 /* ---------- merge data ---------- */
-function ruleCom(l){for(const r of cfg.rules||[]){if(r.com&&norm(l[r.campo])===norm(r.valor))return r.com}const a=cfg.auto||[];return a.length?a[hash(l.id)%a.length]:''}
+const prefOf=l=>{for(const r of cfg.rules||[])if(r.com&&r.valor&&norm(l[r.campo])===norm(r.valor))return r.com;return ''};
+const backlog=()=>all.filter(l=>l.com===NONE&&OPEN(l.estado)&&!l.exemplo);
+const workDay=()=>{const d=new Date().getDay();return cfg.days==='todos'||(d>0&&d<6)};
+/* escolhe o lote: cada comercial recebe primeiro as suas preferências, depois as empresas sem preferência, pela ordem do backlog */
+function planBatch(){const para=(cfg.para||[]).filter(c=>COM.some(x=>x.n===c));const n=Math.max(1,+cfg.daily||20);const bl=backlog();const used=new Set();const plan=[];
+ for(const c of para){let k=0;for(const l of bl){if(k>=n)break;if(!used.has(l.id)&&prefOf(l)===c){used.add(l.id);plan.push([l,c]);k++}}
+  for(const l of bl){if(k>=n)break;if(!used.has(l.id)&&!prefOf(l)){used.add(l.id);plan.push([l,c]);k++}}}
+ return plan}
+async function release(manual){if(!db||releasing)return;const plan=planBatch();if(!plan.length){if(manual)toast('Não há empresas no backlog para distribuir');return}
+ releasing=true;try{await db.doc('config/dist').set({...cfg,last:today()});let i=0;
+  for(const[l,c]of plan){await db.doc('leads/'+l.id).set(clean({...l,resp:c,atribuido:today(),hist:[...(l.hist||[]),{d:today(),t:new Date().toISOString(),quem:'Distribuição automática',txt:'Atribuída a '+c+' (lote do dia)'}]}));if(++i%10===0)await sleep(100)}
+  toast(`Lote do dia: ${nf(plan.length)} empresas distribuídas`)}catch(e){if(manual)toast('Não foi possível distribuir: tem permissão de edição?')}releasing=false}
+function maybeRelease(){if(cfg.on&&workDay()&&(cfg.last||'')<today()&&leadsReady&&baseReady)release(false)}
+let rbT=null;function later(){clearTimeout(rbT);rbT=setTimeout(()=>{if(!$('#dlg').open)rebuild()},120)}
 function rebuild(){const base=new Map();for(const r of fileBase)base.set(r.id,r);
  for(const k of Object.keys(baseChunks).sort())for(const r of baseChunks[k])base.set(r.id,r);
  const out=[];const seen=new Set();
  for(const[id,r]of base){const d=leadDocs[id];out.push(mk({...r,...(d||{}),id}));seen.add(id)}
  for(const id in leadDocs)if(!seen.has(id))out.push(mk({...leadDocs[id],id}));
- all=out;byId=Object.fromEntries(all.map(l=>[l.id,l]));render()}
-function mk(l){l.estado=SM[l.estado]?l.estado:'novo';l.com=matchCom(l.resp)||matchCom(l.dono)||ruleCom(l)||NONE;return l}
+ all=out;byId=Object.fromEntries(all.map(l=>[l.id,l]));render();maybeRelease()}
+function mk(l){l.estado=SM[l.estado]?l.estado:'novo';l.com=matchCom(l.resp)||matchCom(l.dono)||NONE;return l}
 
 /* ---------- nav ---------- */
-const VIEWS=['painel','comerciais','pipeline','empresas'];
+const VIEWS=['painel','comerciais','pipeline','empresas','backlog'];
 function route(){const v=(location.hash||'#painel').slice(1);const ok=VIEWS.includes(v)?v:'painel';
  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
@@ -307,7 +348,8 @@ function render(){const cl=comList();
  const top=(k,n)=>{const m={};for(const l of all)if(l[k])m[l[k]]=(m[l[k]]||0)+1;return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,n).map(e=>e[0]).sort((a,b)=>a.localeCompare(b,'pt'))};
  fillSel($('#fSet'),'Todos os setores',top('setor',200));fillSel($('#fCid'),'Todas as localidades',top('cidade',200));
  $('#demo').hidden=!all.some(l=>l.exemplo);
- renderPainel();renderPeople();renderBoard();renderList()}
+ fillSel($('#feedC'),'Todos',COM.map(c=>c.n));fillSel($('#meSel'),'Quem és?',COM.map(c=>c.n));$('#meSel').value=me();$('#who').hidden=!!me()||!db;
+ renderPainel();renderToday();renderPeople();renderBoard();renderList();renderBacklog()}
 
 function stats(ls){const s={n:ls.length,cont:0,reu:0,pres:0,late:0,ganho:0,val:0,sem:0,w:0};
  for(const l of ls){if(l.estado!=='novo')s.cont++;if(l.estado==='reuniao')s.reu++;if(l.apres)s.pres++;if(isLate(l)||isStale(l))s.late++;if(l.estado==='ganho')s.ganho++;if(OPEN(l.estado))s.val+=+l.valor||0;if(l.estado==='novo')s.sem++;const d=days(l.ultimo);if(d!=null&&d<=7&&d>=0)s.w++}return s}
@@ -323,9 +365,24 @@ function renderPainel(){const s=stats(all);const late=all.filter(isLate).length;
  $('#funnel').innerHTML=ST.map(x=>{const n=all.filter(l=>l.estado===x.k).length;return `<div class="row" data-e="${x.k}" role="button" tabindex="0"><span class="lbl">${x.n}</span><div class="track"><div class="fill" style="width:${n/max*100}%;background:${x.c}"></div></div><span class="num">${nf(n)}</span></div>`}).join('');
  const need=all.filter(l=>isLate(l)||isStale(l)).sort((a,b)=>prio(a)-prio(b)||String(a.proxData||a.ultimo).localeCompare(String(b.proxData||b.ultimo))).slice(0,8);
  $('#att').innerHTML=need.map(l=>`<li data-id="${esc(l.id)}"><span><b>${esc(l.empresa)}</b><br><span class="sub">${esc(l.com)} · ${esc(l.proximo||SM[l.estado].n)}</span></span><span class="${isLate(l)?'late':'warn'}" style="text-align:end;font-size:14px;white-space:nowrap">${isLate(l)?'Atrasado '+esc(ago(l.proxData).replace('há ','')):'Sem contacto '+esc(ago(l.ultimo))}</span></li>`).join('')||'<li class="empty">Nada em atraso.</li>';
- const ev=[];for(const l of all)for(const h of l.hist||[])ev.push([h,l]);ev.sort((a,b)=>String(b[0].t||b[0].d).localeCompare(String(a[0].t||a[0].d)));
- $('#feed').innerHTML=ev.slice(0,8).map(([h,l])=>`<li data-id="${esc(l.id)}"><span><b>${esc(h.quem||'Alguém')}</b> · ${esc(l.empresa)}<br><span class="sub">${esc(h.txt)}</span></span><span class="sub" style="white-space:nowrap">${esc(fmt(h.d))}</span></li>`).join('')||'<li class="empty">Ainda sem atividade.</li>'}
+ const fc=$('#feedC').value;const ev=[];for(const l of all)for(const h of l.hist||[])if(!fc||h.quem===fc)ev.push([h,l]);ev.sort((a,b)=>String(b[0].t||b[0].d).localeCompare(String(a[0].t||a[0].d)));
+ $('#feed').innerHTML=ev.slice(0,15).map(([h,l])=>`<li data-id="${esc(l.id)}"><span><b>${esc(h.quem||'Alguém')}</b> · ${esc(l.empresa)}<br><span class="sub">${esc(h.txt)}</span></span><span class="sub" style="white-space:nowrap">${esc(fmt(h.d))}</span></li>`).join('')||'<li class="empty">Ainda sem atividade.</li>'}
 
+function renderToday(){const t=today(),goal=+cfg.daily||20;
+ $('#todaySub').textContent=cfg.on?`Meta: ${goal} empresas novas por comercial, por dia · ${nf(backlog().length)} no backlog`:'Distribuição diária desligada · ligue-a no Backlog';
+ $('#today').innerHTML=COM.map(c=>{const mine=all.filter(l=>l.com===c.n);const rec=mine.filter(l=>l.atribuido===t).length;
+  const act=mine.filter(l=>(l.hist||[]).some(h=>h.d===t&&h.quem===c.n)).length;const por=mine.filter(l=>l.estado==='novo').length;const pct=Math.min(100,act/goal*100);
+  return `<div class="tday" data-com="${esc(c.n)}"><div class="nm">${esc(c.n)}</div><div class="row2"><span><b>${nf(act)}</b> trabalhadas hoje</span><span class="sub">meta ${goal}</span></div><div class="meter"><i style="width:${pct}%"></i></div><div class="row2"><span class="sub">${nf(rec)} novas hoje</span><span class="sub">${nf(por)} por contactar</span></div></div>`}).join('')}
+function renderBacklog(){const bl=backlog();const para=(cfg.para||[]);const n=+cfg.daily||20;const perDay=n*para.length;
+ $('#blHead').textContent=bl.length?`${nf(bl.length)} empresas à espera`:'Backlog vazio';
+ $('#blLede').textContent=!cfg.on?'A distribuição diária está desligada. Configure-a para cada comercial receber empresas novas todos os dias.':perDay?`Saem ${nf(perDay)} por dia (${n} para cada um de ${para.length} comerciais)${cfg.days==='todos'?'':', nos dias úteis'}. Dá para cerca de ${nf(Math.ceil(bl.length/perDay))} dias.`:'Escolha quem recebe empresas na configuração.';
+ const K=[[nf(bl.length),'No backlog',1],[cfg.on?'Ligada':'Desligada','Distribuição diária'],[cfg.last?fmt(cfg.last):'—','Último lote']];
+ $('#blK').innerHTML=K.map(([b,t,h])=>`<div class="kpi${h?' hl':''}"><b>${esc(b)}</b><span>${t}</span></div>`).join('');
+ const plan=new Map(planBatch().map(([l,c])=>[l.id,c]));const q=norm($('#blQ').value);
+ const f=bl.filter(l=>!q||norm(l.empresa+' '+(l.setor||'')+' '+(l.cidade||'')).includes(q));
+ const pages=Math.max(1,Math.ceil(f.length/PER));if(blPage>=pages)blPage=pages-1;
+ $('#blRows').innerHTML=f.slice(blPage*PER,blPage*PER+PER).map((l,i)=>`<tr class="click" data-id="${esc(l.id)}"><td>${blPage*PER+i+1}</td><td><b>${esc(l.empresa)}</b></td><td>${esc(l.setor||'')}</td><td>${esc(l.cidade||'')}</td><td>${plan.has(l.id)?'<b>'+esc(plan.get(l.id))+'</b>':'<span class="sub">mais tarde</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Sem empresas no backlog. Importe uma lista ou ligue o HubSpot.</td></tr>';
+ $('#blCount').textContent=`${nf(f.length)} empresas · página ${blPage+1} de ${pages}`;$('#blPrev').disabled=blPage===0;$('#blNext').disabled=blPage>=pages-1}
 /* prioridade: 0 atrasado, 1 próximo passo marcado, 2 reunião pendente, 3 negociação/apres/reuniao feita, 4 contactado sem resposta, 5 por contactar, 9 fechado */
 function prio(l){if(!OPEN(l.estado))return 9;if(isLate(l))return 0;if(l.proxData)return 1;if(l.estado==='reuniao')return 2;if(['proposta','apresentacao','reuniaoFeita'].includes(l.estado))return 3;if(l.estado==='contactado')return 4;return 5}
 function prioSort(a,b){return prio(a)-prio(b)||String(a.proxData||'9').localeCompare(String(b.proxData||'9'))||String(a.ultimo||'0').localeCompare(String(b.ultimo||'0'))||String(a.empresa).localeCompare(String(b.empresa),'pt')}
@@ -366,7 +423,7 @@ function toast(msg,undo){$('#tMsg').textContent=msg;undoFn=undo||null;$('#tUndo'
 $('#tUndo').addEventListener('click',async()=>{const f=undoFn;undoFn=null;$('#toast').style.display='none';if(f){try{await f();toast('Alteração desfeita')}catch(e){toast('Não foi possível desfazer')}}});
 
 /* ---------- writes ---------- */
-const FIELDS=['empresa','contacto','cargo','email','tel','setor','cidade','estado','resp','ultimo','proximo','proxData','valor','apres','notas','hist','criado','exemplo','dono'];
+const FIELDS=['empresa','contacto','cargo','email','tel','setor','cidade','estado','resp','ultimo','proximo','proxData','valor','apres','notas','hist','criado','exemplo','dono','atribuido','site'];
 const clean=o=>{const c={};for(const k of FIELDS)if(o[k]!==undefined&&o[k]!==null&&o[k]!=='')c[k]=o[k];return JSON.parse(JSON.stringify(c))};
 async function save(l,msg){if(!db){toast('Sem ligação à base de dados');return}
  const had=leadDocs[l.id];const before=had?clean(had):null;
@@ -374,7 +431,7 @@ async function save(l,msg){if(!db){toast('Sem ligação à base de dados');retur
  catch(e){toast('Erro ao guardar: tem permissão de edição?')}}
 async function remove(id){if(!db)return;const had=leadDocs[id];const before=had?clean(had):null;
  try{if(had)await db.doc('leads/'+id).delete();toast(had?'Registo apagado':'Esta empresa vem da lista importada',before?()=>db.doc('leads/'+id).set(before):null)}catch(e){toast('Erro ao apagar')}}
-const me=()=>store.get('crm-me')||'';
+const me=()=>{const v=store.get('crm-me')||'';return COM.some(c=>c.n===v)?v:''};
 
 /* ---------- dialog ---------- */
 const frm=$('#frm');let hist=[];
@@ -411,6 +468,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.b
 ['#q','#fE','#fR','#fSet','#fCid','#fS'].forEach(s=>$(s).addEventListener('input',()=>{page=0;renderList()}));
 ['#pE','#pQ'].forEach(s=>$(s).addEventListener('input',()=>{pPage=0;renderPeople()}));
 $('#bC').addEventListener('input',renderBoard);
+$('#feedC').addEventListener('input',renderPainel);
+$('#meSel').addEventListener('input',e=>{store.set('crm-me',e.target.value);render()});
+$('#blQ').addEventListener('input',()=>{blPage=0;renderBacklog()});
+$('#blPrev').addEventListener('click',()=>{blPage--;renderBacklog()});$('#blNext').addEventListener('click',()=>{blPage++;renderBacklog()});
+$('#bNow').addEventListener('click',()=>{const b=$('#bNow');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent=`Confirmar: ${nf(planBatch().length)} empresas`;return}b.dataset.c='';b.textContent='Distribuir um lote agora';release(true)});
 $('#prev').addEventListener('click',()=>{page--;renderList();scrollTo(0,0)});$('#next').addEventListener('click',()=>{page++;renderList();scrollTo(0,0)});
 $('#pPrev').addEventListener('click',()=>{pPage--;renderPeople()});$('#pNext').addEventListener('click',()=>{pPage++;renderPeople()});
 document.querySelectorAll('th[data-k]').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;sortD=sortK===k?-sortD:1;sortK=k;renderList()}));
@@ -431,16 +493,19 @@ B.addEventListener('drop',e=>{const c=e.target.closest('.col');if(!c||!dragId)re
  if(n.estado==='apresentacao')n.apres=true;if(n.resp==null&&l.com!==NONE)n.resp=l.com;
  save(n,`${l.empresa} → ${SM[n.estado].n}`)});
 
-/* ---------- regras ---------- */
+/* ---------- distribuição ---------- */
 function ruleRow(r={campo:'setor',valor:'',com:COM[0].n}){return `<div class="rule"><select data-r="campo"><option value="setor"${r.campo==='setor'?' selected':''}>Setor</option><option value="cidade"${r.campo==='cidade'?' selected':''}>Localidade</option></select><input data-r="valor" value="${esc(r.valor)}" placeholder="Ex.: Hotelaria"><select data-r="com">${COM.map(c=>`<option${c.n===r.com?' selected':''}>${esc(c.n)}</option>`).join('')}</select><button type="button" class="x" data-rdel aria-label="Remover">×</button></div>`}
-$('#bRules').addEventListener('click',()=>{$('#rules').innerHTML=(cfg.rules||[]).map(ruleRow).join('');
- $('#rAuto').innerHTML=COM.map(c=>`<label class="pill" style="padding:8px 12px"><input type="checkbox" value="${esc(c.n)}"${(cfg.auto||[]).includes(c.n)?' checked':''}> ${esc(c.n)}</label>`).join('');$('#rul').showModal()});
+function openDist(){$('#rules').innerHTML=(cfg.rules||[]).map(ruleRow).join('');$('#dOn').checked=!!cfg.on;$('#dN').value=cfg.daily||20;$('#dDays').value=cfg.days||'uteis';
+ const para=cfg.para&&cfg.para.length?cfg.para:COM.map(c=>c.n);
+ $('#rAuto').innerHTML=COM.map(c=>`<label class="pill" style="padding:8px 12px"><input type="checkbox" value="${esc(c.n)}"${para.includes(c.n)?' checked':''}> ${esc(c.n)}</label>`).join('');$('#rul').showModal()}
+$('#bRules').addEventListener('click',openDist);$('#bDist').addEventListener('click',openDist);
 $('#rAdd').addEventListener('click',()=>$('#rules').insertAdjacentHTML('beforeend',ruleRow()));
 $('#rules').addEventListener('click',e=>{if(e.target.matches('[data-rdel]'))e.target.closest('.rule').remove()});
 $('#rX').addEventListener('click',()=>$('#rul').close());$('#rC').addEventListener('click',()=>$('#rul').close());
-$('#rGo').addEventListener('click',async()=>{const rules=[...document.querySelectorAll('.rule')].map(r=>({campo:r.querySelector('[data-r=campo]').value,valor:r.querySelector('[data-r=valor]').value.trim(),com:r.querySelector('[data-r=com]').value})).filter(r=>r.valor);
- const auto=[...document.querySelectorAll('#rAuto input:checked')].map(i=>i.value);
- try{await db.doc('config/dist').set({rules,auto});$('#rul').close();toast('Regras guardadas')}catch(e){toast('Erro ao guardar regras')}});
+$('#rGo').addEventListener('click',async()=>{if(!db)return;const rules=[...document.querySelectorAll('.rule')].map(r=>({campo:r.querySelector('[data-r=campo]').value,valor:r.querySelector('[data-r=valor]').value.trim(),com:r.querySelector('[data-r=com]').value})).filter(r=>r.valor);
+ const para=[...document.querySelectorAll('#rAuto input:checked')].map(i=>i.value);
+ const n={...cfg,rules,para,on:$('#dOn').checked,daily:Math.max(1,Math.min(200,+$('#dN').value||20)),days:$('#dDays').value};
+ try{await db.doc('config/dist').set(n);$('#rul').close();toast(n.on?'Distribuição diária ligada':'Configuração guardada')}catch(e){toast('Erro ao guardar')}});
 
 /* ---------- CSV import ---------- */
 function parseCSV(txt){txt=txt.replace(/^﻿/,'');const first=txt.slice(0,txt.indexOf('\n')>0?txt.indexOf('\n'):txt.length);const cnt=c=>first.split(c).length;const sep=cnt('\t')>cnt(';')&&cnt('\t')>cnt(',')?'\t':cnt(';')>cnt(',')?';':',';
@@ -457,16 +522,17 @@ $('#iGo').addEventListener('click',async()=>{const msg=$('#impMsg');if(!db){msg.
  const rows=parseCSV($('#csv').value);if(rows.length<2){msg.textContent='Escolha um ficheiro ou cole um CSV com cabeçalhos.';return}
  const H=rows[0].map(norm);const idx={};MAP.forEach(([k,al])=>{const i=H.findIndex(h=>al.includes(h));if(i>=0)idx[k]=i});
  if(idx.empresa==null){msg.textContent='Não encontrei a coluna com o nome da empresa.';return}
- const g=(r,k)=>idx[k]!=null?(r[idx[k]]||'').trim():'';const seen=new Set();const out=[];
- for(const r of rows.slice(1)){const emp=g(r,'empresa');if(!emp)continue;let id=g(r,'rid')?'hs-'+g(r,'rid').replace(/\W/g,''):'n-'+norm(emp).replace(/[^a-z0-9]+/g,'-').slice(0,60);if(seen.has(id))id+='-'+out.length;seen.add(id);
+ const replace=document.querySelector('input[name=mode]:checked').value==='replace';const g=(r,k)=>idx[k]!=null?(r[idx[k]]||'').trim():'';const seen=new Set(replace?[]:Object.values(baseChunks).flat().map(r=>r.id));const out=[];let dup=0;
+ for(const r of rows.slice(1)){const emp=g(r,'empresa');if(!emp)continue;let id=g(r,'rid')?'hs-'+g(r,'rid').replace(/\W/g,''):'n-'+norm(emp).replace(/[^a-z0-9]+/g,'-').slice(0,60);if(seen.has(id)){dup++;continue}seen.add(id);
   const o={id,empresa:emp};for(const k of ['dono','setor','cidade','tel','email','contacto','site'])if(g(r,k))o[k]=k==='dono'?matchCom(g(r,k)):g(r,k);const e=toEstado(g(r,'estado'));if(e)o.estado=e;const u=toDate(g(r,'ultimo'));if(u)o.ultimo=u;out.push(o)}
- const SZ=400,chunks=[];for(let i=0;i<out.length;i+=SZ)chunks.push(out.slice(i,i+SZ));
+ if(!out.length){msg.textContent=`Nada de novo: as ${nf(dup)} empresas já estavam no CRM.`;return}
+ const SZ=400,chunks=[],batch='k'+Date.now();for(let i=0;i<out.length;i+=SZ)chunks.push(out.slice(i,i+SZ));
  const b=$('#iGo');b.disabled=true;$('#impProg').hidden=false;const bar=$('#impProg i');
  try{const old=Object.keys(baseChunks);
-  for(let i=0;i<chunks.length;i++){await db.doc('base/c'+String(i).padStart(4,'0')).set({rows:chunks[i]});bar.style.width=(i+1)/chunks.length*100+'%';msg.textContent=`A importar… ${nf(Math.min((i+1)*SZ,out.length))} de ${nf(out.length)}`;await sleep(150)}
-  for(const k of old)if(+k.slice(1)>=chunks.length)await db.doc('base/'+k).delete();
-  $('#imp').close();$('#csv').value='';toast(`${nf(out.length)} empresas importadas`)}
- catch(e){msg.textContent='A importação parou (sem permissão de edição ou ligação perdida). Tente de novo: retoma do princípio sem duplicar.'}
+  for(let i=0;i<chunks.length;i++){await db.doc('base/'+batch+'-'+String(i).padStart(4,'0')).set({rows:chunks[i]});bar.style.width=(i+1)/chunks.length*100+'%';msg.textContent=`A importar… ${nf(Math.min((i+1)*SZ,out.length))} de ${nf(out.length)}`;await sleep(150)}
+  if(replace)for(const k of old)await db.doc('base/'+k).delete();
+  $('#imp').close();$('#csv').value='';toast(`${nf(out.length)} empresas importadas${dup?` (${nf(dup)} repetidas ignoradas)`:''}`)}
+ catch(e){msg.textContent='A importação parou (sem permissão de edição ou ligação perdida). Tente de novo: as que já entraram não são duplicadas.'}
  b.disabled=false});
 
 $('#bCopy').addEventListener('click',async()=>{const cols=['empresa','com','estado','contacto','cargo','email','tel','setor','cidade','ultimo','proximo','proxData','apres','valor','notas'];
@@ -481,12 +547,13 @@ render();
 const st=$('#status');
 const timer=setTimeout(()=>{st.textContent='A ligação está a demorar. Confirme que tem sessão iniciada no claude.ai.'},10000);
 fetch('companies.json').then(r=>r.ok?r.json():[]).then(j=>{if(Array.isArray(j)&&j.length){fileBase=j;rebuild()}}).catch(()=>{});
-(async()=>{db=await claude.use('db');
+(async()=>{claude.use('user').then(async u=>{if(!u||me())return;try{const p=await u.me();const m=COM.find(c=>norm(c.n.split(' ')[0])===norm((p?.name||'').split(' ')[0]));if(m){store.set('crm-me',m.n);render()}}catch(e){}});
+ db=await claude.use('db');
  if(!db){clearTimeout(timer);st.textContent='Para ver e editar as empresas, abra esta página no claude.ai com sessão iniciada.';return}
  const fail=()=>{clearTimeout(timer);st.hidden=false;st.textContent='Não foi possível ler os dados.'};
- db.collection('leads').onSnapshot(s=>{clearTimeout(timer);st.hidden=true;leadDocs={};for(const d of s.docs)leadDocs[d.id]=d.data();if(!$('#dlg').open)rebuild()},fail);
- db.collection('base').onSnapshot(s=>{baseChunks={};for(const d of s.docs)baseChunks[d.id]=d.data().rows||[];if(!$('#dlg').open)rebuild()},fail);
- db.collection('config').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='dist');cfg=d?{rules:[],auto:[],...d.data()}:{rules:[],auto:[]};if(!$('#dlg').open)rebuild()},fail);
+ db.collection('leads').onSnapshot(s=>{clearTimeout(timer);st.hidden=true;leadDocs={};for(const d of s.docs)leadDocs[d.id]=d.data();if(!s.metadata?.fromCache)leadsReady=true;later()},fail);
+ db.collection('base').onSnapshot(s=>{baseChunks={};for(const d of s.docs)baseChunks[d.id]=d.data().rows||[];if(!s.metadata?.fromCache)baseReady=true;later()},fail);
+ db.collection('config').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='dist');cfg={rules:[],para:[],daily:20,days:'uteis',on:false,last:'',...(d?d.data():{})};later()},fail);
 })();
 $('#dlg').addEventListener('close',()=>rebuild());
 }
