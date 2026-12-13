@@ -9,11 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#fbf6ee,#0d1d36);--card:light-dark(#ffffff,#13294b);--card2:light-dark(#f6efe2,#1a3460);
---ink:light-dark(#13294b,#fbf6ee);--mute:light-dark(#5b6880,#b9c4d6);--line:light-dark(#eadfca,#2a4472);
---navy:#13294b;--gold:#c9a04e;--blue:#2456a6;--goldInk:light-dark(#8a6a1f,#c9a04e);--green:#1d7a4c;--red:light-dark(#b8321f,#ff8a74);--amber:light-dark(#a8670c,#f1c15d)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;
+--bg:#fbf6ee;--card:#fffdf9;--card2:#f5ecdc;
+--ink:#13294b;--mute:#5d6a80;--line:#ebdfc8;
+--navy:#13294b;--gold:#c9a04e;--blue:#2456a6;--goldInk:#8a6a1f;--green:#1d7a4c;--red:#b8321f;--amber:#a8670c}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lato,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
@@ -53,7 +52,7 @@ main{padding-block:28px 70px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .kpi b{display:block;font-family:"Libre Caslon Text",Georgia,serif;font-size:clamp(26px,3.2vw,36px);font-weight:400;line-height:1.1}
 .kpi span{color:var(--mute);font-size:14px}
-.kpi.hl{background:var(--navy);color:#fff;border-color:var(--navy)}.kpi.hl span{color:#d6deea}
+.kpi.hl{background:var(--card2);border-color:var(--gold);box-shadow:inset 4px 0 0 var(--gold)}
 .grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;margin-bottom:20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
 .bars .row{display:grid;grid-template-columns:170px minmax(0,1fr) 64px;gap:12px;align-items:center;padding:6px 4px;cursor:pointer;border-radius:8px}
@@ -79,8 +78,7 @@ td.n{font-variant-numeric:tabular-nums;text-align:end}th.n{text-align:end}
 /* comerciais */
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:22px}
 .person{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;text-align:start;display:flex;flex-direction:column;gap:2px}
-.person.on{border-color:var(--navy);background:var(--navy);color:#fff}
-.person.on .sub{color:#d6deea}
+.person.on{border-color:var(--gold);background:var(--card2);box-shadow:inset 0 -4px 0 var(--gold)}
 .person .nm{font-family:"Libre Caslon Text",Georgia,serif;font-size:20px}
 .person .st{display:flex;gap:12px;margin-top:6px;font-size:14px}
 .av{width:38px;height:38px;border-radius:50%;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-weight:800;font-size:14px;margin-bottom:6px}
@@ -107,7 +105,7 @@ textarea{width:100%;min-height:90px;resize:vertical}
 .pager{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px}
 input[type=checkbox]{width:20px;height:20px;min-height:auto;accent-color:var(--navy)}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:0;width:min(780px,calc(100vw - 20px));max-height:calc(100vh - 30px)}
-dialog::backdrop{background:#0d1d36cc}
+dialog::backdrop{background:#13294b99}
 .dh{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1}
 .db{padding:18px 22px}
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -278,6 +276,8 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <label class="pill" style="padding:10px 14px;font-size:15px"><input type="checkbox" id="dOn"> Distribuição automática ligada</label>
     <div class="form" style="margin-top:14px">
       <label>Empresas novas por comercial, por dia<input type="number" id="dN" min="1" max="200" value="20"></label>
+      <label>Máximo de empresas por contactar, por comercial<input type="number" id="dT" min="0" max="500" value="40"><span class="sub" style="font-weight:400">Quem já tem este número por contactar não recebe mais até trabalhar as que tem. 0 = sem limite.</span></label>
+      <label>Lote inicial único, por comercial<input type="number" id="dI" min="0" max="500" value="0"><span class="sub" style="font-weight:400">Sai uma vez, na próxima abertura do CRM, mesmo ao fim de semana.</span></label>
       <label>Dias<select id="dDays"><option value="uteis">Só dias úteis (seg a sex)</option><option value="todos">Todos os dias</option></select></label>
     </div>
     <h3 style="font-size:18px;margin-top:18px">Quem recebe</h3>
@@ -335,15 +335,16 @@ const prefOf=l=>{for(const r of cfg.rules||[])if(r.com&&r.valor&&norm(l[r.campo]
 const backlog=()=>all.filter(l=>l.com===NONE&&OPEN(l.estado)&&!l.exemplo);
 const workDay=()=>{const d=new Date().getDay();return cfg.days==='todos'||(d>0&&d<6)};
 /* escolhe o lote: cada comercial recebe primeiro as suas preferências, depois as empresas sem preferência, pela ordem do backlog */
-function planBatch(){const para=(cfg.para||[]).filter(c=>COM.some(x=>x.n===c));const n=Math.max(1,+cfg.daily||20);const bl=backlog();const used=new Set();const plan=[];
- for(const c of para){let k=0;for(const l of bl){if(k>=n)break;if(!used.has(l.id)&&prefOf(l)===c){used.add(l.id);plan.push([l,c]);k++}}
+function quota(c,n){const t=+cfg.teto||0;if(!t)return n;const por=all.filter(l=>l.com===c&&l.estado==='novo').length;return Math.max(0,Math.min(n,t-por))}
+function planBatch(force){const para=(cfg.para||[]).filter(c=>COM.some(x=>x.n===c));const bl=backlog();const used=new Set();const plan=[];
+ for(const c of para){const n=force||quota(c,Math.max(1,+cfg.daily||20));let k=0;for(const l of bl){if(k>=n)break;if(!used.has(l.id)&&prefOf(l)===c){used.add(l.id);plan.push([l,c]);k++}}
   for(const l of bl){if(k>=n)break;if(!used.has(l.id)&&!prefOf(l)){used.add(l.id);plan.push([l,c]);k++}}}
  return plan}
-async function release(manual){if(!db||releasing)return;const plan=planBatch();if(!plan.length){if(manual)toast('Não há empresas no backlog para distribuir');return}
- releasing=true;try{await db.doc('config/dist').set({...cfg,last:today()});let i=0;
-  for(const[l,c]of plan){await db.doc('leads/'+l.id).set(clean({...l,resp:c,atribuido:today(),hist:[...(l.hist||[]),{d:today(),t:new Date().toISOString(),quem:'Distribuição automática',txt:'Atribuída a '+c+' (lote do dia)'}]}));if(++i%10===0)await sleep(100)}
+async function release(manual,force){if(!db||releasing)return;const plan=planBatch(force);if(!plan.length){if(manual)toast('Não há empresas no backlog para distribuir');return}
+ releasing=true;try{await db.doc('config/dist').set({...cfg,last:today(),inicial:0});let i=0;
+  for(const[l,c]of plan){await db.doc('leads/'+l.id).set(clean({...l,resp:c,atribuido:today(),hist:[...(l.hist||[]),{d:today(),t:new Date().toISOString(),quem:'Distribuição automática',txt:'Atribuída a '+c+(force?' (lote inicial)':' (lote do dia)')}]}));if(++i%10===0)await sleep(100)}
   toast(`Lote do dia: ${nf(plan.length)} empresas distribuídas`)}catch(e){if(manual)toast('Não foi possível distribuir: tem permissão de edição?')}releasing=false}
-function maybeRelease(){if(cfg.on&&workDay()&&(cfg.last||'')<today()&&leadsReady&&baseReady)release(false)}
+function maybeRelease(){if(cfg.on&&+cfg.inicial>0&&leadsReady&&baseReady){release(false,+cfg.inicial);return}if(cfg.on&&workDay()&&(cfg.last||'')<today()&&leadsReady&&baseReady)release(false)}
 let rbT=null;function later(){clearTimeout(rbT);rbT=setTimeout(()=>{if(!$('#dlg').open)rebuild()},120)}
 function rebuild(){const base=new Map();for(const r of fileBase)base.set(r.id,r);
  for(const k of Object.keys(baseChunks).sort())for(const r of baseChunks[k])base.set(r.id,r);
@@ -390,13 +391,13 @@ function renderPainel(){const s=stats(all);const late=all.filter(isLate).length;
  $('#feed').innerHTML=ev.slice(0,15).map(([h,l])=>`<li data-id="${esc(l.id)}"><span><b>${esc(h.quem||'Alguém')}</b> · ${esc(l.empresa)}<br><span class="sub">${esc(h.txt)}</span></span><span class="sub" style="white-space:nowrap">${esc(fmt(h.d))}</span></li>`).join('')||'<li class="empty">Ainda sem atividade.</li>'}
 
 function renderToday(){const t=today(),goal=+cfg.daily||20;
- $('#todaySub').textContent=cfg.on?`Meta: ${goal} empresas novas por comercial, por dia · ${nf(backlog().length)} no backlog`:'Distribuição diária desligada · ligue-a no Backlog';
+ $('#todaySub').textContent=cfg.on?`Até ${goal} empresas novas por comercial, por dia útil · ${nf(backlog().length)} no backlog`:'Distribuição diária desligada · ligue-a no Backlog';
  $('#today').innerHTML=COM.map(c=>{const mine=all.filter(l=>l.com===c.n);const rec=mine.filter(l=>l.atribuido===t).length;
   const act=mine.filter(l=>(l.hist||[]).some(h=>h.d===t&&h.quem===c.n)).length;const por=mine.filter(l=>l.estado==='novo').length;const pct=Math.min(100,act/goal*100);
   return `<div class="tday" data-com="${esc(c.n)}"><div class="nm">${esc(c.n)}</div><div class="row2"><span><b>${nf(act)}</b> trabalhadas hoje</span><span class="sub">meta ${goal}</span></div><div class="meter"><i style="width:${pct}%"></i></div><div class="row2"><span class="sub">${nf(rec)} novas hoje</span><span class="sub">${nf(por)} por contactar</span></div></div>`}).join('')}
 function renderBacklog(){const bl=backlog();const para=(cfg.para||[]);const n=+cfg.daily||20;const perDay=n*para.length;
  $('#blHead').textContent=bl.length?`${nf(bl.length)} empresas à espera`:'Backlog vazio';
- $('#blLede').textContent=!cfg.on?'A distribuição diária está desligada. Configure-a para cada comercial receber empresas novas todos os dias.':perDay?`Saem ${nf(perDay)} por dia (${n} para cada um de ${para.length} comerciais)${cfg.days==='todos'?'':', nos dias úteis'}. Dá para cerca de ${nf(Math.ceil(bl.length/perDay))} dias.`:'Escolha quem recebe empresas na configuração.';
+ $('#blLede').textContent=!cfg.on?'A distribuição diária está desligada. Configure-a para cada comercial receber empresas novas todos os dias.':perDay?`Saem ${nf(perDay)} por dia (${n} para cada um de ${para.length} comerciais)${cfg.days==='todos'?'':', nos dias úteis'}. Ninguém recebe mais se já tiver ${cfg.teto||'∞'} por contactar. Ao fim de semana não há distribuição: é para preparar o backlog.`:'Escolha quem recebe empresas na configuração.';
  const K=[[nf(bl.length),'No backlog',1],[cfg.on?'Ligada':'Desligada','Distribuição diária'],[cfg.last?fmt(cfg.last):'—','Último lote']];
  $('#blK').innerHTML=K.map(([b,t,h])=>`<div class="kpi${h?' hl':''}"><b>${esc(b)}</b><span>${t}</span></div>`).join('');
  const plan=new Map(planBatch().map(([l,c])=>[l.id,c]));const q=norm($('#blQ').value);
@@ -522,7 +523,7 @@ B.addEventListener('drop',e=>{const c=e.target.closest('.col');if(!c||!dragId)re
 
 /* ---------- distribuição ---------- */
 function ruleRow(r={campo:'setor',valor:'',com:COM[0].n}){return `<div class="rule"><select data-r="campo"><option value="setor"${r.campo==='setor'?' selected':''}>Setor</option><option value="cidade"${r.campo==='cidade'?' selected':''}>Localidade</option></select><input data-r="valor" value="${esc(r.valor)}" placeholder="Ex.: Hotelaria"><select data-r="com">${COM.map(c=>`<option${c.n===r.com?' selected':''}>${esc(c.n)}</option>`).join('')}</select><button type="button" class="x" data-rdel aria-label="Remover">×</button></div>`}
-function openDist(){$('#rules').innerHTML=(cfg.rules||[]).map(ruleRow).join('');$('#dOn').checked=!!cfg.on;$('#dN').value=cfg.daily||20;$('#dDays').value=cfg.days||'uteis';
+function openDist(){$('#rules').innerHTML=(cfg.rules||[]).map(ruleRow).join('');$('#dOn').checked=!!cfg.on;$('#dN').value=cfg.daily||20;$('#dDays').value=cfg.days||'uteis';$('#dT').value=cfg.teto??40;$('#dI').value=cfg.inicial||0;
  const para=cfg.para&&cfg.para.length?cfg.para:COM.map(c=>c.n);
  $('#rAuto').innerHTML=COM.map(c=>`<label class="pill" style="padding:8px 12px"><input type="checkbox" value="${esc(c.n)}"${para.includes(c.n)?' checked':''}> ${esc(c.n)}</label>`).join('');$('#rul').showModal()}
 $('#bRules').addEventListener('click',openDist);$('#bDist').addEventListener('click',openDist);
@@ -531,7 +532,7 @@ $('#rules').addEventListener('click',e=>{if(e.target.matches('[data-rdel]'))e.ta
 $('#rX').addEventListener('click',()=>$('#rul').close());$('#rC').addEventListener('click',()=>$('#rul').close());
 $('#rGo').addEventListener('click',async()=>{if(!db)return;const rules=[...document.querySelectorAll('.rule')].map(r=>({campo:r.querySelector('[data-r=campo]').value,valor:r.querySelector('[data-r=valor]').value.trim(),com:r.querySelector('[data-r=com]').value})).filter(r=>r.valor);
  const para=[...document.querySelectorAll('#rAuto input:checked')].map(i=>i.value);
- const n={...cfg,rules,para,on:$('#dOn').checked,daily:Math.max(1,Math.min(200,+$('#dN').value||20)),days:$('#dDays').value};
+ const n={...cfg,rules,para,on:$('#dOn').checked,daily:Math.max(1,Math.min(200,+$('#dN').value||20)),days:$('#dDays').value,teto:Math.max(0,+$('#dT').value||0),inicial:Math.max(0,+$('#dI').value||0)};
  try{await db.doc('config/dist').set(n);$('#rul').close();toast(n.on?'Distribuição diária ligada':'Configuração guardada')}catch(e){toast('Erro ao guardar')}});
 
 /* ---------- CSV import ---------- */
@@ -581,7 +582,7 @@ fetch('companies.json').then(r=>r.ok?r.json():[]).then(j=>{if(Array.isArray(j)&&
  db.collection('leads').onSnapshot(s=>{clearTimeout(timer);st.hidden=true;leadDocs={};for(const d of s.docs)leadDocs[d.id]=d.data();if(!s.metadata?.fromCache)leadsReady=true;later()},fail);
  db.collection('base').onSnapshot(s=>{baseChunks={};for(const d of s.docs)baseChunks[d.id]=d.data().rows||[];if(!s.metadata?.fromCache)baseReady=true;later()},fail);
  db.collection('pesq').onSnapshot(s=>{pesqDocs={};for(const d of s.docs)pesqDocs[d.id]=d.data().items||{};later()},fail);
- db.collection('config').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='dist');cfg={rules:[],para:[],daily:20,days:'uteis',on:false,last:'',...(d?d.data():{})};later()},fail);
+ db.collection('config').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='dist');cfg={rules:[],para:[],daily:20,days:'uteis',on:false,last:'',teto:40,inicial:0,...(d?d.data():{})};later()},fail);
 })();
 $('#dlg').addEventListener('close',()=>rebuild());
 }
