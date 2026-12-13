@@ -574,7 +574,7 @@ $('#bC').addEventListener('input',renderBoard);
 $('#feedC').addEventListener('input',renderPainel);
 ['#rgP','#rgC','#rgQ','#rgA'].forEach(x=>$(x).addEventListener('input',()=>{rgPage=0;renderReg()}));
 $('#rgPrev').addEventListener('click',()=>{rgPage--;renderReg()});$('#rgNext').addEventListener('click',()=>{rgPage++;renderReg()});
-$('#bBak').addEventListener('click',async()=>{const data=JSON.stringify({copia:new Date().toISOString(),empresas:Object.entries(leadDocs).map(([id,d])=>({id,...d}))});try{await navigator.clipboard.writeText(data);toast(`Cópia de segurança copiada (${nf(Object.keys(leadDocs).length)} empresas trabalhadas). Cole num ficheiro e guarde.`)}catch(e){toast('O navegador não deixou copiar')}});
+$('#bBak').addEventListener('click',async()=>{const pk={};for(const[k,v]of Object.entries(pesqDocs))pk[k]={items:v};const bk={};for(const[k,v]of Object.entries(baseChunks))bk[k]={rows:v};const data=JSON.stringify({copia:new Date().toISOString(),cols:{leads:leadDocs,base:bk,pesq:pk,config:{dist:cfg}}});try{await navigator.clipboard.writeText(data);toast(`Cópia de tudo copiada (${nf(Object.keys(leadDocs).length)} empresas trabalhadas, listas, pesquisa e configuração). Cole num ficheiro e guarde.`)}catch(e){toast('O navegador não deixou copiar')}});
 $('#meSel').addEventListener('input',e=>{store.set('crm-me',e.target.value);pInit=false;render()});
 $('#blQ').addEventListener('input',()=>{blPage=0;renderBacklog()});
 $('#blPrev').addEventListener('click',()=>{blPage--;renderBacklog()});$('#blNext').addEventListener('click',()=>{blPage++;renderBacklog()});
