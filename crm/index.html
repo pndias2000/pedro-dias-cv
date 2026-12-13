@@ -57,7 +57,16 @@ header .btn{background:transparent;color:#fff;border-color:#ffffff40;min-height:
 header .btn.p{background:var(--gold);color:var(--navy);border-color:var(--gold)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-main{padding-block:28px 70px}
+main{padding-block:44px 70px}
+@media(max-width:860px){main{padding-top:34px}}
+.ficha{background:var(--card2);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:14px;padding:14px 16px;margin-bottom:18px}
+.ficha .fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+.ficha .fi small{display:block;color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.ficha .fi b{font-weight:700}.ficha .fi .mut{color:var(--mute)}
+.ficha .fi a{color:var(--blue)}
+.ficha .acts{margin-top:12px}.ficha .acts a{text-decoration:none;color:var(--ink)}
+.ficha .falta{margin:10px 0 0;color:#8a5a00;font-size:14px}
+@media(max-width:600px){.ficha .fg{grid-template-columns:minmax(0,1fr)}}
 .view{display:none}.view.on{display:block}
 .note{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;padding:12px 16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:end;margin-bottom:26px}
@@ -240,6 +249,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <dialog id="dlg"><form id="frm" method="dialog">
   <div class="dh"><h2 id="dT" style="margin:0">Empresa</h2><button type="button" class="x" id="dX" aria-label="Fechar">×</button></div>
   <div class="db">
+    <div class="ficha" id="ficha"></div>
     <div class="form">
       <label>Empresa<input name="empresa" required></label>
       <label>Comercial<select name="resp" id="sR"></select></label>
@@ -264,6 +274,10 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         <label>Pessoa responsável (decisor)<input name="decisor" placeholder="Nome"></label>
         <label>Cargo do decisor<input name="decisorCargo" placeholder="Ex.: Diretora de Pessoas"></label>
         <label>LinkedIn do decisor<input name="decisorLinkedin" type="url" placeholder="https://www.linkedin.com/in/…"></label>
+        <label>Telemóvel do decisor<input name="decisorTel" type="tel" placeholder="Só se a pessoa o deu ou é público"></label>
+        <label>Email do decisor<input name="decisorEmail" type="email"></label>
+        <label>CEO / Diretor geral<input name="ceo" placeholder="Nome"></label>
+        <label>LinkedIn do CEO<input name="ceoLinkedin" type="url" placeholder="https://www.linkedin.com/in/…"></label>
         <label>LinkedIn da empresa<input name="linkedin" type="url" placeholder="https://www.linkedin.com/company/…"></label>
         <label>Site<input name="site" type="url" placeholder="https://…"></label>
         <label>Email / telefone geral<input name="contactoGeral"></label>
@@ -486,7 +500,7 @@ function toast(msg,undo){$('#tMsg').textContent=msg;undoFn=undo||null;$('#tUndo'
 $('#tUndo').addEventListener('click',async()=>{const f=undoFn;undoFn=null;$('#toast').style.display='none';if(f){try{await f();toast('Alteração desfeita')}catch(e){toast('Não foi possível desfazer')}}});
 
 /* ---------- writes ---------- */
-const FIELDS=['empresa','contacto','cargo','email','tel','setor','cidade','estado','resp','ultimo','proximo','proxData','valor','apres','notas','hist','criado','exemplo','dono','atribuido','site','linkedin','decisor','decisorCargo','decisorLinkedin','contactoGeral','tb','tbQuando','tbNotas','fontes','pesquisado','pesqPor'];
+const FIELDS=['empresa','contacto','cargo','email','tel','setor','cidade','estado','resp','ultimo','proximo','proxData','valor','apres','notas','hist','criado','exemplo','dono','atribuido','site','linkedin','decisor','decisorCargo','decisorLinkedin','decisorTel','decisorEmail','ceo','ceoLinkedin','contactoGeral','tb','tbQuando','tbNotas','fontes','pesquisado','pesqPor'];
 const clean=o=>{const c={};for(const k of FIELDS)if(o[k]!==undefined&&o[k]!==null&&o[k]!=='')c[k]=o[k];return JSON.parse(JSON.stringify(c))};
 async function save(l,msg){if(!db){toast('Sem ligação à base de dados');return}
  const had=leadDocs[l.id];const before=had?clean(had):null;
@@ -505,11 +519,25 @@ let orig=null;
 function open(l){cur=l?{...l}:{id:uid(),estado:'novo',resp:me(),hist:[],criado:today()};hist=[...(cur.hist||[])];orig=JSON.parse(JSON.stringify(cur));
  $('#dT').textContent=l?l.empresa:'Nova empresa';$('#dDel').style.visibility=l&&leadDocs[l.id]?'visible':'hidden';$('#dDel').textContent='Apagar';
  for(const el of frm.elements){if(!el.name)continue;if(el.type==='checkbox')el.checked=!!cur[el.name];else el.value=el.name==='resp'?(cur.com&&cur.com!==NONE?cur.com:matchCom(cur.resp)):(cur[el.name]??'')}
- renderLog();renderLinks();$('#dlg').showModal()}
+ renderLog();renderLinks();ficha();$('#dlg').showModal()}
 const safe=u=>/^https:\/\//.test(String(u||''))?String(u):'';
 function renderLinks(){const L=[['Site',cur.site],['LinkedIn da empresa',cur.linkedin],['LinkedIn do decisor',cur.decisorLinkedin],...(cur.fontes||[]).map((u,i)=>['Fonte '+(i+1),u])].filter(x=>safe(x[1]));
  $('#links').innerHTML=L.map(([t,u])=>`<a class="btn s" href="${esc(safe(u))}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('');
  $('#pesqInfo').textContent=cur.pesquisado?`Pesquisado${cur.pesqPor?' por '+cur.pesqPor:''} em ${fmt(cur.pesquisado)}. Confirme antes de contactar.`:'Ainda não pesquisada. Preencha o que souber.'}
+function ficha(){const v=n=>(frm.elements[n]?.value||'').trim();const co=v('empresa');const q=t=>encodeURIComponent(t);
+ const lk=(u,t)=>safe(u)?` · <a href="${esc(safe(u))}" target="_blank" rel="noopener">${t} ↗</a>`:'';
+ const tel=t=>t?`<a href="tel:${esc(t.replace(/[^\d+]/g,''))}">${esc(t)}</a>`:'';const mail=m=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)?`<a href="mailto:${esc(m)}">${esc(m)}</a>`:esc(m);
+ const tb=TB[v('tb')];const falta=[];
+ const rh=v('decisor')?`<b>${esc(v('decisor'))}</b>${v('decisorCargo')?' — '+esc(v('decisorCargo')):''}${lk(v('decisorLinkedin'),'LinkedIn')}${v('decisorTel')?'<br>'+tel(v('decisorTel')):''}${v('decisorEmail')?'<br>'+mail(v('decisorEmail')):''}`:(falta.push('responsável de RH'),'<span class="mut">Por descobrir</span>');
+ const ceo=v('ceo')?`<b>${esc(v('ceo'))}</b>${lk(v('ceoLinkedin'),'LinkedIn')}`:(falta.push('CEO'),'<span class="mut">Por descobrir</span>');
+ const tbt=tb||v('tbQuando')?`${tb?`<span class="pill"><i style="background:${tb[1]}"></i>${tb[0]}</span> `:''}${v('tbQuando')?'<b>'+esc(v('tbQuando'))+'</b>':''}`:(falta.push('último team building'),'<span class="mut">Por saber</span>');
+ const ct=[v('tel')&&tel(v('tel')),v('email')&&mail(v('email')),v('contactoGeral')&&esc(v('contactoGeral'))].filter(Boolean);if(!ct.length&&!v('decisorTel'))falta.push('telefone');
+ const L=[['Site',v('site')],['LinkedIn da empresa',v('linkedin')]].filter(x=>safe(x[1]));if(!safe(v('linkedin')))falta.push('LinkedIn da empresa');
+ const S=co?[['Procurar RH no LinkedIn','https://www.linkedin.com/search/results/people/?keywords='+q(co+' recursos humanos')],['Procurar CEO no LinkedIn','https://www.linkedin.com/search/results/people/?keywords='+q(co+' CEO')],['Pesquisar team building','https://www.google.com/search?q='+q('"'+co+'" team building OR teambuilding OR voluntariado')],['Telefone geral','https://www.google.com/search?q='+q('"'+co+'" telefone contactos')]]:[];
+ $('#ficha').innerHTML=`<div class="fg"><div class="fi"><small>Pedir para falar com (RH)</small>${rh}</div><div class="fi"><small>CEO / Direção</small>${ceo}</div><div class="fi"><small>Último team building</small>${tbt}</div><div class="fi"><small>Contactos da empresa</small>${ct.join('<br>')||'<span class="mut">Sem contactos</span>'}</div></div>
+ <div class="acts">${L.map(([t,u])=>`<a class="btn s" href="${esc(safe(u))}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}${S.map(([t,u])=>`<a class="btn s" href="${esc(u)}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}</div>
+ ${falta.length?`<p class="falta">Falta: ${falta.join(', ')}. Quem descobrir, preencha em baixo em «Pesquisa da empresa».</p>`:''}`}
+frm.addEventListener('input',()=>{if($('#dlg').open)later2()});let _f;const later2=()=>{clearTimeout(_f);_f=setTimeout(ficha,200)};
 function renderLog(){$('#logList').innerHTML=hist.slice().reverse().map(h=>`<li><span><b>${esc(h.quem||'')}</b><br>${esc(h.txt)}</span><span class="sub">${esc(fmt(h.d))}</span></li>`).join('')||'<li class="empty">Sem registos.</li>'}
 function who(){return me()||frm.elements.resp.value||''}
 $('#logAdd').addEventListener('click',()=>{const t=$('#logTxt').value.trim();if(!t)return;
@@ -589,7 +617,7 @@ $('#rGo').addEventListener('click',async()=>{if(!db)return;const rules=[...docum
 function parseCSV(txt){txt=txt.replace(/^﻿/,'');const first=txt.slice(0,txt.indexOf('\n')>0?txt.indexOf('\n'):txt.length);const cnt=c=>first.split(c).length;const sep=cnt('\t')>cnt(';')&&cnt('\t')>cnt(',')?'\t':cnt(';')>cnt(',')?';':',';
  const rows=[];let row=[],f='',q=false;for(let i=0;i<txt.length;i++){const c=txt[i];if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
  if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
-const MAP=[['decisor',['decisor','decision maker','pessoa responsavel','responsavel rh','pessoa de contacto','nome do contacto','contact name','full name']],['decisorCargo',['cargo','cargo do decisor','job title','title','funcao','position']],['decisorLinkedin',['linkedin','linkedin url','linkedin do decisor','linkedin pessoa','person linkedin url','profile url']],['linkedin',['linkedin da empresa','linkedin empresa','company linkedin url','company linkedin']],['tbNotas',['team building','teambuilding','historial','historial team building','pesquisa','research','detalhe','detalhes']],['notas',['notas','notes','observacoes','comentarios','comments']],['rid',['record id','id','company id','hubspot id']],['empresa',['empresa','company name','company','name','nome da empresa','nome']],['dono',['company owner','owner','contact owner','hubspot owner','comercial','responsavel','proprietario da empresa','proprietario']],['setor',['industry','setor','sector','industria','tipo']],['cidade',['city','cidade','localidade','concelho','distrito','state/region']],['tel',['phone number','phone','telefone','telemovel']],['email',['email','e-mail']],['contacto',['contacto','pessoa','contact','primary contact']],['estado',['lead status','estado','status','fase','lifecycle stage']],['ultimo',['last contacted','ultimo contacto','last activity date','data do ultimo contacto']],['site',['website url','website','site','domain','company domain name']]];
+const MAP=[['ceo',['ceo','ceo name','diretor geral','administrador','managing director','general manager']],['ceoLinkedin',['linkedin do ceo','ceo linkedin']],['decisorTel',['telemovel do decisor','telemovel rh','mobile','mobile phone','telemovel pessoal']],['decisorEmail',['email do decisor','email rh','email pessoa','work email']],['decisor',['decisor','decision maker','pessoa responsavel','responsavel rh','pessoa de contacto','nome do contacto','contact name','full name']],['decisorCargo',['cargo','cargo do decisor','job title','title','funcao','position']],['decisorLinkedin',['linkedin','linkedin url','linkedin do decisor','linkedin pessoa','person linkedin url','profile url']],['linkedin',['linkedin da empresa','linkedin empresa','company linkedin url','company linkedin']],['tbNotas',['team building','teambuilding','historial','historial team building','pesquisa','research','detalhe','detalhes']],['notas',['notas','notes','observacoes','comentarios','comments']],['rid',['record id','id','company id','hubspot id']],['empresa',['empresa','company name','company','name','nome da empresa','nome']],['dono',['company owner','owner','contact owner','hubspot owner','comercial','responsavel','proprietario da empresa','proprietario']],['setor',['industry','setor','sector','industria','tipo']],['cidade',['city','cidade','localidade','concelho','distrito','state/region']],['tel',['phone number','phone','telefone','telemovel']],['email',['email','e-mail']],['contacto',['contacto','pessoa','contact','primary contact']],['estado',['lead status','estado','status','fase','lifecycle stage']],['ultimo',['last contacted','ultimo contacto','last activity date','data do ultimo contacto']],['site',['website url','website','site','domain','company domain name']]];
 function toDate(s){s=(s||'').trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);if(m)return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);return ''}
 function toEstado(s){s=norm(s);if(!s)return '';const t=[['ganh','ganho'],['won','ganho'],['customer','ganho'],['perd','perdido'],['lost','perdido'],['unqualified','perdido'],['negoci','proposta'],['propost','proposta'],['apresent','apresentacao'],['reuniao feita','reuniaoFeita'],['reun','reuniao'],['meeting','reuniao'],['contactad','contactado'],['attempted','contactado'],['connected','contactado'],['in progress','contactado']];for(const[a,b]of t)if(s.includes(a))return b;return ''}
 document.querySelectorAll('[data-imp]').forEach(b=>b.addEventListener('click',()=>{$('#impMsg').textContent='';$('#impProg').hidden=true;$('#imp').showModal()}));
