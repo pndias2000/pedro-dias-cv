@@ -25,6 +25,8 @@ def rep(a, b, n=1):
 import re
 s = re.sub(r'<meta name="claude:[^>]*>\n?', '', s)
 
+s = re.sub(r'<div class="note" id="mudou">.*?</div>\n', '', s)
+
 # ecrã de entrada e diálogos de conta
 LOGIN = '''
 <div id="login" hidden><div class="lgbox">
