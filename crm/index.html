@@ -27,6 +27,18 @@ header{background:var(--navy);color:#fff;position:relative;z-index:5}
 @media(min-width:1200px){header{position:sticky;top:0}}
 .bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding-block:8px}
 .bar nav{margin-inline:auto}
+.bar .top{flex-wrap:nowrap}
+@media(max-width:860px){
+ .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;padding-block:10px 0}
+ .brand img{height:30px}
+ .bar .top{grid-column:2;grid-row:1}
+ .bar nav{grid-column:1/-1;grid-row:2;margin:0 -18px;padding:0 14px 8px;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px}
+ .bar nav::-webkit-scrollbar{display:none}
+ .bar nav a{flex:none;min-height:38px;padding:6px 12px;font-size:15px}
+ .mesel{max-width:132px;font-size:15px}
+ #bNew{width:40px;padding:0;font-size:22px;line-height:1}
+ #bNew .lg{display:none}
+}
 .brand{display:flex;align-items:center;gap:14px}
 .brand img{height:36px;width:auto;display:block}
 .brand span{color:var(--gold);font-weight:900;font-size:11px;letter-spacing:.18em;text-transform:uppercase;border-left:1px solid #ffffff40;padding-left:14px}
@@ -141,8 +153,8 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <body>
 <header><div class="wrap bar">
   <div class="brand"><img src="logo.png" alt="Lisbon Whisper" width="208" height="42"><span>CRM de vendas</span></div>
-  <nav><a href="#painel" data-v="painel">Painel</a><a href="#comerciais" data-v="comerciais">Comerciais</a><a href="#pipeline" data-v="pipeline">Pipeline</a><a href="#empresas" data-v="empresas">Empresas</a><a href="#backlog" data-v="backlog">Backlog</a></nav>
-  <div class="acts"><select id="meSel" class="mesel" aria-label="Quem está a usar"><option value="">Quem és?</option></select><button class="btn" id="bImp">Importar</button><button class="btn p" id="bNew">+ Empresa</button></div>
+  <nav><a href="#painel" data-v="painel">Painel</a><a href="#comerciais" data-v="comerciais">Comerciais</a><a href="#pipeline" data-v="pipeline">Pipeline</a><a href="#empresas" data-v="empresas">Empresas</a><a href="#backlog" data-v="backlog">Backlog</a><a href="#registo" data-v="registo">Registo</a></nav>
+  <div class="acts top"><select id="meSel" class="mesel" aria-label="Quem está a usar"><option value="">Quem és?</option></select><button class="btn p" id="bNew" aria-label="Nova empresa">+<span class="lg"> Empresa</span></button></div>
 </div></header>
 
 <main class="wrap">
@@ -193,15 +205,28 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <select id="fCid"><option value="">Todas as localidades</option></select>
       <select id="fS"><option value="">Qualquer seguimento</option><option value="late">Em atraso</option><option value="stale">Sem contacto há 14+ dias</option><option value="pres">Apresentação enviada</option><option value="nopres">Sem apresentação</option><option value="tb">Já fez team building</option><option value="pq">Pesquisada (com decisor)</option></select>
       <button class="btn" id="bRules">Distribuição diária</button>
+      <button class="btn" data-imp>Importar</button>
       <button class="btn" id="bCopy">Copiar CSV</button>
     </div>
     <div class="bulk" id="bulk"><b id="selN"></b><span>Atribuir a</span><select id="selTo"></select><button class="btn s p" id="selGo">Atribuir</button><button class="btn s" id="selClr" style="background:transparent;color:#fff">Limpar seleção</button></div>
     <table class="stack"><thead><tr><th><input type="checkbox" id="selAll" aria-label="Selecionar página"></th><th data-k="empresa">Empresa</th><th data-k="com">Comercial</th><th data-k="estado">Estado</th><th data-k="ultimo">Último contacto</th><th data-k="proxData">Próximo passo</th><th data-k="apres">Apresent.</th></tr></thead><tbody id="rows"></tbody></table>
     <div class="pager"><span class="sub" id="count"></span><div class="acts"><button class="btn s" id="prev">Anterior</button><button class="btn s" id="next">Seguinte</button></div></div>
   </section>
+  <section class="view" id="v-registo">
+    <div class="hero" style="align-items:start">
+      <div><h1 id="rgHead">Registo de tudo o que foi feito</h1><p>Cada chamada, nota, mudança de estado e atribuição fica guardada com o nome de quem a fez e a hora. Nada se apaga daqui.</p></div>
+      <div class="kpis" id="rgK"></div>
+    </div>
+    <div class="card">
+      <div class="filters"><select id="rgP"><option value="1">Hoje</option><option value="3" selected>Últimos 3 dias</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="0">Tudo</option></select><select id="rgC"><option value="">Toda a equipa</option></select><input id="rgQ" type="search" placeholder="Pesquisar empresa ou texto"><label class="pill" style="padding:8px 12px"><input type="checkbox" id="rgA"> Incluir atribuições automáticas</label><button class="btn" id="bBak">Copiar cópia de segurança</button></div>
+      <table class="stack"><thead><tr><th>Quando</th><th>Quem</th><th>Empresa</th><th>O que foi feito</th></tr></thead><tbody id="rgRows"></tbody></table>
+      <div class="pager"><span class="sub" id="rgCount"></span><div class="acts"><button class="btn s" id="rgPrev">Anterior</button><button class="btn s" id="rgNext">Seguinte</button></div></div>
+    </div>
+  </section>
+
   <section class="view" id="v-backlog">
     <div class="hero">
-      <div><h1 id="blHead">Backlog</h1><p id="blLede"></p><div class="acts" style="margin-top:16px"><button class="btn n" id="bDist">Configurar distribuição diária</button><button class="btn" id="bNow">Distribuir um lote agora</button></div></div>
+      <div><h1 id="blHead">Backlog</h1><p id="blLede"></p><div class="acts" style="margin-top:16px"><button class="btn p" data-imp>Importar empresas</button><button class="btn n" id="bDist">Configurar distribuição diária</button><button class="btn" id="bNow">Distribuir um lote agora</button></div></div>
       <div class="kpis" id="blK"></div>
     </div>
     <div class="card">
@@ -358,7 +383,7 @@ function rebuild(){const base=new Map();for(const r of fileBase)base.set(r.id,r)
 function mk(l){l.estado=SM[l.estado]?l.estado:'novo';l.com=matchCom(l.resp)||matchCom(l.dono)||NONE;return l}
 
 /* ---------- nav ---------- */
-const VIEWS=['painel','comerciais','pipeline','empresas','backlog'];
+const VIEWS=['painel','comerciais','pipeline','empresas','backlog','registo'];
 function route(){const v=(location.hash||'#painel').slice(1);const ok=VIEWS.includes(v)?v:'painel';
  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
@@ -373,7 +398,8 @@ function render(){const cl=comList();
  fillSel($('#fSet'),'Todos os setores',top('setor',200));fillSel($('#fCid'),'Todas as localidades',top('cidade',200));
  $('#demo').hidden=!all.some(l=>l.exemplo);
  fillSel($('#feedC'),'Todos',COM.map(c=>c.n));fillSel($('#meSel'),'Quem és?',COM.map(c=>c.n));$('#meSel').value=me();$('#who').hidden=!!me()||!db;
- renderPainel();renderToday();renderPeople();renderBoard();renderList();renderBacklog()}
+ fillSel($('#rgC'),'Toda a equipa',COM.map(c=>c.n));
+ renderPainel();renderToday();renderPeople();renderBoard();renderList();renderBacklog();renderReg()}
 
 function stats(ls){const s={n:ls.length,cont:0,reu:0,pres:0,late:0,ganho:0,val:0,sem:0,w:0};
  for(const l of ls){if(l.estado!=='novo')s.cont++;if(l.estado==='reuniao')s.reu++;if(l.apres)s.pres++;if(isLate(l)||isStale(l))s.late++;if(l.estado==='ganho')s.ganho++;if(OPEN(l.estado))s.val+=+l.valor||0;if(l.estado==='novo')s.sem++;const d=days(l.ultimo);if(d!=null&&d<=7&&d>=0)s.w++}return s}
@@ -397,6 +423,16 @@ function renderToday(){const t=today(),goal=+cfg.daily||20;
  $('#today').innerHTML=COM.map(c=>{const mine=all.filter(l=>l.com===c.n);const rec=mine.filter(l=>l.atribuido===t).length;
   const act=mine.filter(l=>(l.hist||[]).some(h=>h.d===t&&h.quem===c.n)).length;const por=mine.filter(l=>l.estado==='novo').length;const pct=Math.min(100,act/goal*100);
   return `<div class="tday" data-com="${esc(c.n)}"><div class="nm">${esc(c.n)}</div><div class="row2"><span><b>${nf(act)}</b> trabalhadas hoje</span><span class="sub">meta ${goal}</span></div><div class="meter"><i style="width:${pct}%"></i></div><div class="row2"><span class="sub">${nf(rec)} novas hoje</span><span class="sub">${nf(por)} por contactar</span></div></div>`}).join('')}
+let rgPage=0;
+function renderReg(){const per=+$('#rgP').value,c=$('#rgC').value,q=norm($('#rgQ').value),auto=$('#rgA').checked;const lim=per?(()=>{const d=pd(today());d.setDate(d.getDate()-(per-1));return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())})():'';
+ const ev=[];for(const l of all)for(const h of l.hist||[]){if(lim&&String(h.d)<lim)continue;if(!auto&&h.quem==='Distribuição automática')continue;if(c&&h.quem!==c)continue;if(q&&!norm(l.empresa+' '+h.txt).includes(q))continue;ev.push([h,l])}
+ ev.sort((a,b)=>String(b[0].t||b[0].d).localeCompare(String(a[0].t||a[0].d)));
+ const by={};for(const[h]of ev)by[h.quem||'—']=(by[h.quem||'—']||0)+1;
+ $('#rgK').innerHTML=[[nf(ev.length),'Ações no período',1],...COM.slice(0,5).map(x=>[nf(by[x.n]||0),x.n])].map(([b,t,h])=>`<div class="kpi${h?' hl':''}"><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('');
+ const pages=Math.max(1,Math.ceil(ev.length/PER));if(rgPage>=pages)rgPage=pages-1;
+ const tm=h=>h.t?new Date(h.t).toLocaleString('pt-PT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):fmt(h.d);
+ $('#rgRows').innerHTML=ev.slice(rgPage*PER,rgPage*PER+PER).map(([h,l])=>`<tr class="click" data-id="${esc(l.id)}"><td style="white-space:nowrap">${esc(tm(h))}</td><td><b>${esc(h.quem||'—')}</b></td><td>${esc(l.empresa)}</td><td>${esc(h.txt)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Nada registado neste período.</td></tr>';
+ $('#rgCount').textContent=`${nf(ev.length)} registos · página ${rgPage+1} de ${pages}`;$('#rgPrev').disabled=rgPage===0;$('#rgNext').disabled=rgPage>=pages-1}
 function renderBacklog(){const bl=backlog();const para=(cfg.para||[]);const n=+cfg.daily||20;const perDay=n*para.length;
  $('#blHead').textContent=bl.length?`${nf(bl.length)} empresas à espera`:'Backlog vazio';
  $('#blLede').textContent=!cfg.on?'A distribuição diária está desligada. Configure-a para cada comercial receber empresas novas todos os dias.':perDay?`Saem ${nf(perDay)} por dia (${n} para cada um de ${para.length} comerciais)${cfg.days==='todos'?'':', nos dias úteis'}. Ninguém recebe mais se já tiver ${cfg.teto||'∞'} por contactar. Ao fim de semana não há distribuição: é para preparar o backlog.`:'Escolha quem recebe empresas na configuração.';
@@ -411,7 +447,8 @@ function renderBacklog(){const bl=backlog();const para=(cfg.para||[]);const n=+c
 function prio(l){if(!OPEN(l.estado))return 9;if(isLate(l))return 0;if(l.proxData)return 1;if(l.estado==='reuniao')return 2;if(['proposta','apresentacao','reuniaoFeita'].includes(l.estado))return 3;if(l.estado==='contactado')return 4;return 5}
 function prioSort(a,b){return prio(a)-prio(b)||String(a.proxData||'9').localeCompare(String(b.proxData||'9'))||String(a.ultimo||'0').localeCompare(String(b.ultimo||'0'))||String(a.empresa).localeCompare(String(b.empresa),'pt')}
 
-function renderPeople(){const cl=comList().filter(c=>c!==NONE||all.some(l=>l.com===NONE));
+let pInit=false;
+function renderPeople(){if(!pInit&&me()){pCom=me();pInit=true}const cl=comList().filter(c=>c!==NONE||all.some(l=>l.com===NONE));
  if(!cl.includes(pCom))pCom=cl[0];
  $('#people').innerHTML=cl.map(c=>{const t=stats(all.filter(l=>l.com===c));const r=COM.find(x=>x.n===c)?.r||'';
   return `<button class="person${c===pCom?' on':''}" data-p="${esc(c)}"><span class="av">${esc(c===NONE?'?':ini(c))}</span><span class="nm">${esc(c)}</span><span class="sub">${esc(r)}</span><span class="st"><span><b>${nf(t.n)}</b> empresas</span><span class="${t.late?'late':''}"><b>${nf(t.late)}</b> em atraso</span></span></button>`}).join('');
@@ -464,7 +501,8 @@ const frm=$('#frm');let hist=[];
 $('#sE').innerHTML=ST.map(s=>`<option value="${s.k}">${s.n}</option>`).join('');
 $('#fE').innerHTML+=ST.map(s=>`<option value="${s.k}">${s.n}</option>`).join('');
 $('#pE').innerHTML+=ST.map(s=>`<option value="${s.k}">${s.n}</option>`).join('');
-function open(l){cur=l?{...l}:{id:uid(),estado:'novo',resp:me(),hist:[],criado:today()};hist=[...(cur.hist||[])];
+let orig=null;
+function open(l){cur=l?{...l}:{id:uid(),estado:'novo',resp:me(),hist:[],criado:today()};hist=[...(cur.hist||[])];orig=JSON.parse(JSON.stringify(cur));
  $('#dT').textContent=l?l.empresa:'Nova empresa';$('#dDel').style.visibility=l&&leadDocs[l.id]?'visible':'hidden';$('#dDel').textContent='Apagar';
  for(const el of frm.elements){if(!el.name)continue;if(el.type==='checkbox')el.checked=!!cur[el.name];else el.value=el.name==='resp'?(cur.com&&cur.com!==NONE?cur.com:matchCom(cur.resp)):(cur[el.name]??'')}
  renderLog();renderLinks();$('#dlg').showModal()}
@@ -478,10 +516,17 @@ $('#logAdd').addEventListener('click',()=>{const t=$('#logTxt').value.trim();if(
  hist.push({d:today(),t:new Date().toISOString(),quem:who(),txt:t});$('#logTxt').value='';frm.elements.ultimo.value=today();
  if(frm.elements.estado.value==='novo')frm.elements.estado.value='contactado';renderLog()});
 $('#logTxt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#logAdd').click()}});
-frm.addEventListener('submit',e=>{e.preventDefault();const l={...cur};
- for(const el of frm.elements){if(!el.name)continue;l[el.name]=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:+el.value):el.value.trim()}
- if(!l.empresa)return;l.hist=hist;if(l.estado==='apresentacao')l.apres=true;
- const ex=byId[l.id];if(ex&&ex.estado!==l.estado)l.hist=[...l.hist,{d:today(),t:new Date().toISOString(),quem:who(),txt:`Estado: ${SM[ex.estado].n} → ${SM[l.estado].n}`}];
+/* guarda só o que esta pessoa mudou, por cima da versão mais recente: duas pessoas na mesma empresa não apagam o trabalho uma da outra */
+frm.addEventListener('submit',e=>{e.preventDefault();const mine={};
+ for(const el of frm.elements){if(!el.name)continue;const v=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:+el.value):el.value.trim();
+  const o=el.name==='resp'?(orig.com&&orig.com!==NONE?orig.com:matchCom(orig.resp)):orig[el.name];if(String(v??'')!==String(o??(el.type==='checkbox'?false:'')))mine[el.name]=v}
+ const latest={...(byId[cur.id]||cur),...(leadDocs[cur.id]||{}),id:cur.id};const l={...latest,...mine};if(!l.empresa)return;
+ const added=hist.slice((orig.hist||[]).length);l.hist=[...(latest.hist||[]),...added];if(l.estado==='apresentacao')l.apres=true;
+ if(mine.estado&&latest.estado!==mine.estado)l.hist.push({d:today(),t:new Date().toISOString(),quem:who(),txt:`Estado: ${SM[latest.estado]?.n||''} → ${SM[l.estado].n}`});
+ for(const k of ['decisor','proximo','proxData','apres','resp'])if(k in mine&&k!=='resp'&&mine[k])l.hist.push({d:today(),t:new Date().toISOString(),quem:who(),txt:({decisor:'Responsável: ',proximo:'Próximo passo: ',proxData:'Data do próximo passo: ',apres:'Apresentação marcada como enviada'})[k]+(k==='apres'?'':String(mine[k]))});
+ if(mine.resp)l.hist.push({d:today(),t:new Date().toISOString(),quem:who(),txt:'Passou para '+mine.resp});
+ if(!Object.keys(mine).length&&!added.length){$('#dlg').close();return}
+ const ex=byId[l.id];
  $('#dlg').close();save(l,ex?'Alterações guardadas':'Empresa criada')});
 $('#dX').addEventListener('click',()=>$('#dlg').close());$('#dC').addEventListener('click',()=>$('#dlg').close());
 $('#dDel').addEventListener('click',()=>{const b=$('#dDel');if(b.textContent==='Apagar'){b.textContent='Confirmar apagar';return}$('#dlg').close();remove(cur.id)});
@@ -499,7 +544,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.b
 ['#pE','#pQ'].forEach(s=>$(s).addEventListener('input',()=>{pPage=0;renderPeople()}));
 $('#bC').addEventListener('input',renderBoard);
 $('#feedC').addEventListener('input',renderPainel);
-$('#meSel').addEventListener('input',e=>{store.set('crm-me',e.target.value);render()});
+['#rgP','#rgC','#rgQ','#rgA'].forEach(x=>$(x).addEventListener('input',()=>{rgPage=0;renderReg()}));
+$('#rgPrev').addEventListener('click',()=>{rgPage--;renderReg()});$('#rgNext').addEventListener('click',()=>{rgPage++;renderReg()});
+$('#bBak').addEventListener('click',async()=>{const data=JSON.stringify({copia:new Date().toISOString(),empresas:Object.entries(leadDocs).map(([id,d])=>({id,...d}))});try{await navigator.clipboard.writeText(data);toast(`Cópia de segurança copiada (${nf(Object.keys(leadDocs).length)} empresas trabalhadas). Cole num ficheiro e guarde.`)}catch(e){toast('O navegador não deixou copiar')}});
+$('#meSel').addEventListener('input',e=>{store.set('crm-me',e.target.value);pInit=false;render()});
 $('#blQ').addEventListener('input',()=>{blPage=0;renderBacklog()});
 $('#blPrev').addEventListener('click',()=>{blPage--;renderBacklog()});$('#blNext').addEventListener('click',()=>{blPage++;renderBacklog()});
 $('#bNow').addEventListener('click',()=>{const b=$('#bNow');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent=`Confirmar: ${nf(planBatch().length)} empresas`;return}b.dataset.c='';b.textContent='Distribuir um lote agora';release(true)});
@@ -544,7 +592,7 @@ function parseCSV(txt){txt=txt.replace(/^﻿/,'');const first=txt.slice(0,txt.in
 const MAP=[['decisor',['decisor','decision maker','pessoa responsavel','responsavel rh','pessoa de contacto','nome do contacto','contact name','full name']],['decisorCargo',['cargo','cargo do decisor','job title','title','funcao','position']],['decisorLinkedin',['linkedin','linkedin url','linkedin do decisor','linkedin pessoa','person linkedin url','profile url']],['linkedin',['linkedin da empresa','linkedin empresa','company linkedin url','company linkedin']],['tbNotas',['team building','teambuilding','historial','historial team building','pesquisa','research','detalhe','detalhes']],['notas',['notas','notes','observacoes','comentarios','comments']],['rid',['record id','id','company id','hubspot id']],['empresa',['empresa','company name','company','name','nome da empresa','nome']],['dono',['company owner','owner','contact owner','hubspot owner','comercial','responsavel','proprietario da empresa','proprietario']],['setor',['industry','setor','sector','industria','tipo']],['cidade',['city','cidade','localidade','concelho','distrito','state/region']],['tel',['phone number','phone','telefone','telemovel']],['email',['email','e-mail']],['contacto',['contacto','pessoa','contact','primary contact']],['estado',['lead status','estado','status','fase','lifecycle stage']],['ultimo',['last contacted','ultimo contacto','last activity date','data do ultimo contacto']],['site',['website url','website','site','domain','company domain name']]];
 function toDate(s){s=(s||'').trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);if(m)return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);return ''}
 function toEstado(s){s=norm(s);if(!s)return '';const t=[['ganh','ganho'],['won','ganho'],['customer','ganho'],['perd','perdido'],['lost','perdido'],['unqualified','perdido'],['negoci','proposta'],['propost','proposta'],['apresent','apresentacao'],['reuniao feita','reuniaoFeita'],['reun','reuniao'],['meeting','reuniao'],['contactad','contactado'],['attempted','contactado'],['connected','contactado'],['in progress','contactado']];for(const[a,b]of t)if(s.includes(a))return b;return ''}
-$('#bImp').addEventListener('click',()=>{$('#impMsg').textContent='';$('#impProg').hidden=true;$('#imp').showModal()});
+document.querySelectorAll('[data-imp]').forEach(b=>b.addEventListener('click',()=>{$('#impMsg').textContent='';$('#impProg').hidden=true;$('#imp').showModal()}));
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('#impMsg').textContent=`A ler ${f.name}…`;$('#csv').value=await f.text();$('#impMsg').textContent=`${f.name} pronto a importar.`});
 $('#iX').addEventListener('click',()=>$('#imp').close());$('#iC').addEventListener('click',()=>$('#imp').close());
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
