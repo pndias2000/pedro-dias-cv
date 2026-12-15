@@ -92,6 +92,7 @@ td.n{font-variant-numeric:tabular-nums;text-align:end}th.n{text-align:end}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card2);white-space:nowrap;border:1px solid var(--line)}
 .pill i{width:9px;height:9px;border-radius:50%}
 .late{color:var(--red);font-weight:600}
+.navNeg{color:#ffb3a7!important}nav a.navNeg.on{background:var(--red)!important;color:#fff!important}
 .nc{display:inline-block;margin:4px 0 0;padding:2px 9px;border-radius:6px;background:var(--red);color:#fff;font-size:12px;font-weight:800;letter-spacing:.4px}
 .ncBan{background:var(--red);color:#fff;border-radius:12px;padding:12px 16px;margin:0 0 16px;font-weight:700;font-size:15px;line-height:1.35;box-shadow:0 2px 10px rgba(184,50,31,.25)}
 .ncBan b{font-size:18px;letter-spacing:.5px;display:block}
@@ -177,12 +178,12 @@ body.out header,body.out main{visibility:hidden}
 <body class="out">
 <header><div class="wrap bar">
   <div class="brand"><img src="logo.png" alt="Lisbon Whisper" width="208" height="42"><span>CRM de vendas</span></div>
-  <nav><a href="#painel" data-v="painel">Painel</a><a href="#comerciais" data-v="comerciais">Comerciais</a><a href="#pipeline" data-v="pipeline">Pipeline</a><a href="#empresas" data-v="empresas">Empresas</a><a href="#backlog" data-v="backlog">Backlog</a><a href="#registo" data-v="registo">Registo</a></nav>
+  <nav><a href="#painel" data-v="painel">Painel</a><a href="#comerciais" data-v="comerciais">Comerciais</a><a href="#pipeline" data-v="pipeline">Pipeline</a><a href="#empresas" data-v="empresas">Empresas</a><a href="#backlog" data-v="backlog">Backlog</a><a href="#registo" data-v="registo">Registo</a><a href="#negra" data-v="negra" class="navNeg">⛔ Lista negra</a></nav>
   <div class="acts top"><select id="meSel" class="mesel" aria-label="A sua conta"><option value="">A entrar…</option></select><button class="btn p" id="bNew" aria-label="Nova empresa">+<span class="lg"> Empresa</span></button></div>
 </div></header>
 
 <main class="wrap">
-  <div class="ncBan" role="alert"><b>⛔ NÃO CONTACTAR BANCOS NEM INSTITUIÇÕES DE CRÉDITO</b>Bancos, banco central e instituições de crédito (ex.: Santander, Millennium bcp, CGD, Novo Banco, BPI, Cofidis, Credibom) estão marcados a vermelho e não podem ser contactados.</div>
+  <div class="ncBan" role="alert"><b>⛔ NÃO CONTACTAR BANCOS NEM INSTITUIÇÕES DE CRÉDITO</b>Bancos, banco central e instituições de crédito (ex.: Santander, Millennium bcp, CGD, Novo Banco, BPI, Cofidis, Credibom) estão no separador <a href="#negra" style="color:#fff;text-decoration:underline">⛔ Lista negra</a> e não podem ser contactados.</div>
   <div class="note" id="status">A carregar as empresas…</div>
   <div class="note" id="who" hidden><span>Escolha quem é, no topo da página («Quem és?»), para o histórico ficar com o seu nome.</span></div>
   <div class="note" id="demo" hidden><span>Está a ver 8 empresas de exemplo. Quando importar as suas, apague-as.</span><button class="btn s d" id="bDemo">Apagar exemplos</button></div>
@@ -249,6 +250,13 @@ body.out header,body.out main{visibility:hidden}
     </div>
   </section>
 
+  <section class="view" id="v-negra">
+    <div class="ncBig" role="alert"><b>⛔ LISTA NEGRA · NÃO CONTACTAR</b><span>Bancos, banco central e instituições de crédito. Nenhuma destas empresas pode ser contactada por ninguém da equipa. Não aparecem no Painel, Pipeline, Empresas nem Backlog e não são distribuídas.</span></div>
+    <div class="card">
+      <table class="stack"><thead><tr><th>Empresa</th><th>Setor</th><th>Motivo</th></tr></thead><tbody id="ngRows"></tbody></table>
+      <p class="sub" id="ngCount"></p>
+    </div>
+  </section>
   <section class="view" id="v-backlog">
     <div class="hero">
       <div><h1 id="blHead">Backlog</h1><p id="blLede"></p><div class="acts" style="margin-top:16px"><button class="btn p" data-imp>Importar empresas</button><button class="btn n" id="bDist">Configurar distribuição diária</button><button class="btn" id="bNow">Distribuir um lote agora</button></div></div>
@@ -454,11 +462,13 @@ function rebuild(){const base=new Map();for(const r of fileBase)base.set(r.id,r)
  const pq={};for(const k of Object.keys(pesqDocs).sort())Object.assign(pq,pesqDocs[k]);
  for(const[id,r]of base){const d=leadDocs[id];out.push(mk({...r,...(pq[id]||{}),...(d||{}),id}));seen.add(id)}
  for(const id in leadDocs)if(!seen.has(id))out.push(mk({...leadDocs[id],id}));
- all=out;byId=Object.fromEntries(all.map(l=>[l.id,l]));render();maybeRelease()}
+ negra=out.filter(naoContactar).sort((a,b)=>String(a.empresa).localeCompare(String(b.empresa),'pt'));all=out.filter(l=>!naoContactar(l));byId=Object.fromEntries(out.map(l=>[l.id,l]));render();renderNegra();maybeRelease()}
+let negra=[];
+function renderNegra(){$('#ngRows').innerHTML=negra.map(l=>`<tr class="click ncRow" data-id="${esc(l.id)}"><td><b>${esc(l.empresa)}</b><br><span class="nc">⛔ NÃO CONTACTAR</span></td><td>${esc(l.setor||'')}</td><td>Banco / instituição de crédito</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Lista negra vazia.</td></tr>';$('#ngCount').textContent=`${nf(negra.length)} empresas na lista negra`}
 function mk(l){l.estado=SM[l.estado]?l.estado:'novo';l.com=matchCom(l.resp)||matchCom(l.dono)||NONE;return l}
 
 /* ---------- nav ---------- */
-const VIEWS=['painel','comerciais','pipeline','empresas','backlog','registo'];
+const VIEWS=['painel','comerciais','pipeline','empresas','backlog','registo','negra'];
 function route(){const v=(location.hash||'#painel').slice(1);const ok=VIEWS.includes(v)?v:'painel';
  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
