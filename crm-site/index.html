@@ -91,7 +91,14 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--card2)}
 td.n{font-variant-numeric:tabular-nums;text-align:end}th.n{text-align:end}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card2);white-space:nowrap;border:1px solid var(--line)}
 .pill i{width:9px;height:9px;border-radius:50%}
-.late{color:var(--red);font-weight:600}.warn{color:var(--amber);font-weight:600}
+.late{color:var(--red);font-weight:600}
+.nc{display:inline-block;margin:4px 0 0;padding:2px 9px;border-radius:6px;background:var(--red);color:#fff;font-size:12px;font-weight:800;letter-spacing:.4px}
+.ncBan{background:var(--red);color:#fff;border-radius:12px;padding:12px 16px;margin:0 0 16px;font-weight:700;font-size:15px;line-height:1.35;box-shadow:0 2px 10px rgba(184,50,31,.25)}
+.ncBan b{font-size:18px;letter-spacing:.5px;display:block}
+.ncBig{background:var(--red);color:#fff;border-radius:14px;padding:18px 20px;margin:0 0 16px;text-align:center}
+.ncBig b{display:block;font-size:26px;letter-spacing:1px}
+.ncBig span{font-size:15px}
+.prio tr.ncRow td,.stack tr.ncRow td{background:#fbe9e6}.warn{color:var(--amber);font-weight:600}
 .sub{color:var(--mute);font-size:14px}
 .list{list-style:none;margin:0;padding:0}
 .list li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
@@ -175,6 +182,7 @@ body.out header,body.out main{visibility:hidden}
 </div></header>
 
 <main class="wrap">
+  <div class="ncBan" role="alert"><b>⛔ NÃO CONTACTAR BANCOS NEM INSTITUIÇÕES DE CRÉDITO</b>Bancos, banco central e instituições de crédito (ex.: Santander, Millennium bcp, CGD, Novo Banco, BPI, Cofidis, Credibom) estão marcados a vermelho e não podem ser contactados.</div>
   <div class="note" id="status">A carregar as empresas…</div>
   <div class="note" id="who" hidden><span>Escolha quem é, no topo da página («Quem és?»), para o histórico ficar com o seu nome.</span></div>
   <div class="note" id="demo" hidden><span>Está a ver 8 empresas de exemplo. Quando importar as suas, apague-as.</span><button class="btn s d" id="bDemo">Apagar exemplos</button></div>
@@ -421,7 +429,12 @@ const PER=100;
 
 /* ---------- merge data ---------- */
 const prefOf=l=>{for(const r of cfg.rules||[])if(r.com&&r.valor&&norm(l[r.campo])===norm(r.valor))return r.com;return ''};
-const backlog=()=>all.filter(l=>l.com===NONE&&OPEN(l.estado)&&!l.exemplo);
+/* bancos e instituições de crédito: NÃO CONTACTAR */
+const NC_IDS=new Set(['n-activobank','n-banco-best','n-banco-big','n-banco-bpi','n-banco-carregosa','n-banco-ctt','n-banco-de-portugal','n-banco-invest','n-banco-montepio','n-bankinter-portugal','n-bnp-paribas-portugal','n-caixa-geral-de-depositos','n-cofidis-portugal','n-credibom','n-credito-agricola','n-haitong-bank','n-millennium-bcp','n-natixis-em-portugal','n-novo-banco','n-santander-portugal']);
+const NC_RE=/(^|[^a-zà-ú])(banco|bank|bankinter|caixa geral|cr[eé]dito agr[ií]cola|credibom|cofidis|millennium|santander|montepio|novo ?banco|activobank|natixis|haitong|bpi|wizink|unicre|oney|cetelem|caixa econ[oó]mica)([^a-zà-ú]|$)/i;
+const naoContactar=l=>!!l&&(NC_IDS.has(l.id)||NC_RE.test(l.empresa||''));
+const ncTag=l=>naoContactar(l)?'<br><span class="nc">⛔ NÃO CONTACTAR</span>':'';
+const backlog=()=>all.filter(l=>l.com===NONE&&OPEN(l.estado)&&!l.exemplo&&!naoContactar(l));
 const workDay=()=>{const d=new Date().getDay();return cfg.days==='todos'||(d>0&&d<6)};
 /* escolhe o lote: cada comercial recebe primeiro as suas preferências, depois as empresas sem preferência, pela ordem do backlog */
 function quota(c,n){const t=+cfg.teto||0;if(!t)return n;const por=all.filter(l=>l.com===c&&l.estado==='novo').length;return Math.max(0,Math.min(n,t-por))}
@@ -519,9 +532,9 @@ function renderPeople(){if(!pInit&&me()){pCom=me();pInit=true}const cl=comList()
  $('#pstats').innerHTML=P.map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
  $('#pTitle').textContent=pCom+' · lista por prioridade';
  const e=$('#pE').value,q=norm($('#pQ').value);
- const f=ls.filter(l=>(e?l.estado===e:OPEN(l.estado))&&(!q||norm(l.empresa+' '+(l.contacto||'')+' '+(l.setor||'')+' '+(l.cidade||'')).includes(q))).sort(prioSort);
+ const f=ls.filter(l=>(e?l.estado===e:OPEN(l.estado))&&(!q||norm(l.empresa+' '+(l.contacto||'')+' '+(l.setor||'')+' '+(l.cidade||'')).includes(q))).sort((a,b)=>(naoContactar(a)-naoContactar(b))||prioSort(a,b));
  const pages=Math.max(1,Math.ceil(f.length/PER));if(pPage>=pages)pPage=pages-1;
- $('#pRows').innerHTML=f.slice(pPage*PER,pPage*PER+PER).map((l,i)=>`<tr class="click" data-id="${esc(l.id)}"><td>${pPage*PER+i+1}</td><td><b>${esc(l.empresa)}</b>${l.decisor||l.contacto||l.cidade?`<br><span class="sub">${esc([l.decisor?l.decisor+(l.decisorCargo?' ('+l.decisorCargo+')':''):l.contacto,l.cidade].filter(Boolean).join(' · '))}</span>`:''}${tbTag(l)}</td><td>${pill(l)}</td><td class="${isStale(l)?'warn':''}">${l.ultimo?esc(ago(l.ultimo)):'—'}</td><td class="${isLate(l)?'late':''}">${esc(l.proximo||'')}${l.proxData?`<br><span class="sub">${esc(fmt(l.proxData))}</span>`:''}</td><td>${l.apres?'Enviada':'—'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Sem empresas nesta lista.</td></tr>';
+ $('#pRows').innerHTML=f.slice(pPage*PER,pPage*PER+PER).map((l,i)=>`<tr class="click${naoContactar(l)?' ncRow':''}" data-id="${esc(l.id)}"><td>${pPage*PER+i+1}</td><td><b>${esc(l.empresa)}</b>${l.decisor||l.contacto||l.cidade?`<br><span class="sub">${esc([l.decisor?l.decisor+(l.decisorCargo?' ('+l.decisorCargo+')':''):l.contacto,l.cidade].filter(Boolean).join(' · '))}</span>`:''}${tbTag(l)}${ncTag(l)}</td><td>${pill(l)}</td><td class="${isStale(l)?'warn':''}">${l.ultimo?esc(ago(l.ultimo)):'—'}</td><td class="${isLate(l)?'late':''}">${esc(l.proximo||'')}${l.proxData?`<br><span class="sub">${esc(fmt(l.proxData))}</span>`:''}</td><td>${l.apres?'Enviada':'—'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Sem empresas nesta lista.</td></tr>';
  $('#pCount').textContent=`${nf(f.length)} empresas · página ${pPage+1} de ${pages}`;$('#pPrev').disabled=pPage===0;$('#pNext').disabled=pPage>=pages-1}
 const TB={sim:['Faz team building','#1d7a4c'],algum:['Já fez algo','#a9822f'],nao:['Sem registo de TB','#5b6880']};
 const tbTag=l=>TB[l.tb]?`<br><span class="pill" style="margin-top:4px"><i style="background:${TB[l.tb][1]}"></i>${TB[l.tb][0]}${l.tbQuando?' · '+esc(l.tbQuando):''}</span>`:'';
@@ -530,7 +543,7 @@ const pill=l=>{const s=SM[l.estado];return `<span class="pill"><i style="backgro
 function renderBoard(){const c=$('#bC').value;const ls=c?all.filter(l=>l.com===c):all;
  $('#board').innerHTML=ST.map(s=>{const col=ls.filter(l=>l.estado===s.k).sort(prioSort);return `<div class="col" data-e="${s.k}"><div class="colh" style="border-color:${s.c}"><span>${s.n}</span><span class="sub">${nf(col.length)}</span></div>${col.slice(0,40).map(tile).join('')}${col.length>40?`<div class="more">+ ${nf(col.length-40)} na vista Empresas</div>`:''}</div>`}).join('')}
 function tile(l){const cls=isLate(l)?'late':isStale(l)?'warn':'sub';
- return `<div class="tile" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.empresa)}</b><span class="sub">${esc(l.com)}</span><div class="meta"><span class="sub">${l.apres?'Apresentação ✓':esc(l.contacto||'')}</span><span class="${cls}">${esc(isLate(l)?'atrasado':ago(l.ultimo))}</span></div></div>`}
+ return `<div class="tile" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.empresa)}</b>${naoContactar(l)?'<span class="nc">⛔ NÃO CONTACTAR</span>':''}<span class="sub">${esc(l.com)}</span><div class="meta"><span class="sub">${l.apres?'Apresentação ✓':esc(l.contacto||'')}</span><span class="${cls}">${esc(isLate(l)?'atrasado':ago(l.ultimo))}</span></div></div>`}
 
 function filtered(){const q=norm($('#q').value),e=$('#fE').value,r=$('#fR').value,st=$('#fSet').value,ci=$('#fCid').value,s=$('#fS').value;
  return all.filter(l=>(!e||l.estado===e)&&(!r||l.com===r)&&(!st||l.setor===st)&&(!ci||l.cidade===ci)&&(!q||norm([l.empresa,l.contacto,l.email,l.notas,l.setor,l.cidade,l.proximo,l.decisor,l.tbNotas].join(' ')).includes(q))&&
@@ -538,7 +551,7 @@ function filtered(){const q=norm($('#q').value),e=$('#fE').value,r=$('#fR').valu
  .sort((a,b)=>{let x=a[sortK]??'',y=b[sortK]??'';if(sortK==='estado'){x=ST.findIndex(s=>s.k===x);y=ST.findIndex(s=>s.k===y)}if(typeof x==='boolean'||typeof y==='boolean'){x=+!!x;y=+!!y}return (typeof x==='string'?x.localeCompare(String(y),'pt',{numeric:true}):(x>y?1:x<y?-1:0))*sortD})}
 let lastF=[];
 function renderList(){const f=filtered();lastF=f;const pages=Math.max(1,Math.ceil(f.length/PER));if(page>=pages)page=pages-1;const pg=f.slice(page*PER,page*PER+PER);
- $('#rows').innerHTML=pg.map(l=>`<tr class="click" data-id="${esc(l.id)}"><td><input type="checkbox" data-sel="${esc(l.id)}"${sel.has(l.id)?' checked':''} aria-label="Selecionar"></td><td><b>${esc(l.empresa)}</b>${l.setor||l.cidade?`<br><span class="sub">${esc([l.setor,l.cidade].filter(Boolean).join(' · '))}</span>`:''}${tbTag(l)}</td><td>${l.com===NONE?'<span class="warn">Por atribuir</span>':esc(l.com)}</td><td>${pill(l)}</td><td class="${isStale(l)?'warn':''}">${l.ultimo?esc(fmt(l.ultimo))+'<br><span class="sub">'+esc(ago(l.ultimo))+'</span>':'—'}</td><td class="${isLate(l)?'late':''}">${esc(l.proximo||'')}${l.proxData?`<br><span class="sub">${esc(fmt(l.proxData))}</span>`:''}</td><td>${l.apres?'Enviada':'—'}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Nenhuma empresa corresponde aos filtros.</td></tr>';
+ $('#rows').innerHTML=pg.map(l=>`<tr class="click${naoContactar(l)?' ncRow':''}" data-id="${esc(l.id)}"><td><input type="checkbox" data-sel="${esc(l.id)}"${sel.has(l.id)?' checked':''} aria-label="Selecionar"></td><td><b>${esc(l.empresa)}</b>${l.setor||l.cidade?`<br><span class="sub">${esc([l.setor,l.cidade].filter(Boolean).join(' · '))}</span>`:''}${tbTag(l)}${ncTag(l)}</td><td>${l.com===NONE?'<span class="warn">Por atribuir</span>':esc(l.com)}</td><td>${pill(l)}</td><td class="${isStale(l)?'warn':''}">${l.ultimo?esc(fmt(l.ultimo))+'<br><span class="sub">'+esc(ago(l.ultimo))+'</span>':'—'}</td><td class="${isLate(l)?'late':''}">${esc(l.proximo||'')}${l.proxData?`<br><span class="sub">${esc(fmt(l.proxData))}</span>`:''}</td><td>${l.apres?'Enviada':'—'}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Nenhuma empresa corresponde aos filtros.</td></tr>';
  $('#selAll').checked=pg.length>0&&pg.every(l=>sel.has(l.id));
  $('#count').textContent=`${nf(f.length)} de ${nf(all.length)} empresas · página ${page+1} de ${pages}`;$('#prev').disabled=page===0;$('#next').disabled=page>=pages-1;renderBulk()}
 function renderBulk(){$('#bulk').classList.toggle('on',sel.size>0);$('#selN').textContent=`${nf(sel.size)} selecionadas`}
@@ -582,7 +595,7 @@ function ficha(){const v=n=>(frm.elements[n]?.value||'').trim();const co=v('empr
  const ct=[v('tel')&&tel(v('tel')),v('email')&&mail(v('email')),v('contactoGeral')&&esc(v('contactoGeral'))].filter(Boolean);if(!ct.length&&!v('decisorTel'))falta.push('telefone');
  const L=[['Site',v('site')],['LinkedIn da empresa',v('linkedin')]].filter(x=>safe(x[1]));if(!safe(v('linkedin')))falta.push('LinkedIn da empresa');
  const S=co?[['Procurar RH no LinkedIn','https://www.linkedin.com/search/results/people/?keywords='+q(co+' recursos humanos')],['Procurar CEO no LinkedIn','https://www.linkedin.com/search/results/people/?keywords='+q(co+' CEO')],['Pesquisar team building','https://www.google.com/search?q='+q('"'+co+'" team building OR teambuilding OR voluntariado')],['Telefone geral','https://www.google.com/search?q='+q('"'+co+'" telefone contactos')]]:[];
- $('#ficha').innerHTML=`<div class="fg"><div class="fi"><small>Pedir para falar com (RH)</small>${rh}</div><div class="fi"><small>CEO / Direção</small>${ceo}</div><div class="fi"><small>Último team building</small>${tbt}</div><div class="fi"><small>Contactos da empresa</small>${ct.join('<br>')||'<span class="mut">Sem contactos</span>'}</div>${v('gancho')?`<div class="fi" style="grid-column:1/-1"><small>Frase para abrir a conversa</small><span style="font-style:italic">«${esc(v('gancho'))}»</span></div>`:''}</div>
+ $('#ficha').innerHTML=(naoContactar({id:cur&&cur.id,empresa:co})?`<div class="ncBig" role="alert"><b>⛔ NÃO CONTACTAR</b><span>Banco / instituição de crédito. Esta empresa não pode ser contactada por ninguém da equipa.</span></div>`:'')+`<div class="fg"><div class="fi"><small>Pedir para falar com (RH)</small>${rh}</div><div class="fi"><small>CEO / Direção</small>${ceo}</div><div class="fi"><small>Último team building</small>${tbt}</div><div class="fi"><small>Contactos da empresa</small>${ct.join('<br>')||'<span class="mut">Sem contactos</span>'}</div>${v('gancho')?`<div class="fi" style="grid-column:1/-1"><small>Frase para abrir a conversa</small><span style="font-style:italic">«${esc(v('gancho'))}»</span></div>`:''}</div>
  <div class="acts">${L.map(([t,u])=>`<a class="btn s" href="${esc(safe(u))}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}${S.map(([t,u])=>`<a class="btn s" href="${esc(u)}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}</div>
  ${falta.length?`<p class="falta">Falta: ${falta.join(', ')}. Quem descobrir, preencha em baixo em «Pesquisa da empresa».</p>`:''}`}
 frm.addEventListener('input',()=>{if($('#dlg').open)later2()});let _f;const later2=()=>{clearTimeout(_f);_f=setTimeout(ficha,200)};
